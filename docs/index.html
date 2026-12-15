@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haguruma-chan (歯車ちゃん) — 0.6M CPU-Native Self-Forging AI</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182338;
+      --border: #253452;
+      --text: #eef3ff;
+      --muted: #9db0d1;
+      --brass: #f59e0b;
+      --brass-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --rose: #fb7185;
+      --radius: 14px;
+      --maxw: 1080px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(245, 158, 11, 0.12), transparent 60%),
+        radial-gradient(800px 420px at 88% 5%, rgba(56, 189, 248, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    .container {
+      width: 100%;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 16, 27, 0.82);
+      border-bottom: 1px solid rgba(37, 52, 82, 0.7);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 62px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.01em;
+    }
+    .gear-spin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brass-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--brass);
+      animation: spinSlow 18s linear infinite;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+    .lang-btn.active {
+      background: var(--brass);
+      color: #0b101b;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 36px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+    .pill.brass {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--brass-soft);
+      color: #fcd34d;
+    }
+    .pill.emerald {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+    }
+    h1 {
+      font-size: clamp(1.65rem, 3.4vw, 2.55rem);
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+    .accent-text {
+      background: linear-gradient(90deg, #fbbf24, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      max-width: 740px;
+      font-size: 1.04rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary {
+      background: var(--brass);
+      color: #0b101b;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 28px 0 42px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .kpi-val.brass { color: #fbbf24; }
+    .kpi-val.cyan { color: #38bdf8; }
+    .kpi-val.emerald { color: #34d399; }
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    section {
+      padding: 28px 0;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .section-desc {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* GPU Quest Card */
+    .quest-panel {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(18, 26, 43, 0.96) 45%, rgba(56, 189, 248, 0.07));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .quest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .quest-level {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fcd34d;
+    }
+    .quest-amount {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(11, 16, 27, 0.65);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(11, 16, 27, 0.8);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 4%;
+      min-width: 10px;
+      background: linear-gradient(90deg, var(--brass), var(--cyan));
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .tier-btn {
+      text-align: left;
+      background: rgba(11, 16, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .tier-btn.active {
+      border-color: var(--brass);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .tier-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--brass);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .tier-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .tier-goal {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .tier-detail {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: rgba(11, 16, 27, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Sparks Grid */
+    .sparks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .spark-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .spark-quote {
+      display: inline-block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #fcd34d;
+      margin-bottom: 10px;
+    }
+    .spark-arrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .spark-body {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Milestone Interactive Explorer */
+    .ms-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ms-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .ms-tab.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .ms-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .ms-stage { grid-template-columns: 1fr; }
+    }
+    .ms-title {
+      font-size: 1.22rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .ms-summary {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .metric-list {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .metric-row span:first-child { color: var(--muted); }
+    .metric-row strong { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Visual Bar Box */
+    .viz-box {
+      background: rgba(11, 16, 27, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .viz-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bar-item {
+      margin-bottom: 12px;
+    }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: #172033;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .bar-fill.before { background: #64748b; }
+    .bar-fill.after { background: linear-gradient(90deg, var(--brass), var(--emerald)); }
+    .bar-fill.cyan { background: var(--cyan); }
+    .demo-path {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(24, 35, 56, 0.7);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+    }
+
+    /* Shopfront */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .shop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .shop-card.featured {
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .price-tag {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fcd34d;
+      margin: 6px 0;
+    }
+    .check-list {
+      list-style: none;
+      display: grid;
+      gap: 7px;
+      font-size: 0.87rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .check-list li::before {
+      content: "✓ ";
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    /* Teaser */
+    .teaser {
+      background: var(--surface);
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      padding: 24px 0 42px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--brass);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      z-index: 60;
+      max-width: 340px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="gear-spin" aria-hidden="true">⚙</span>
+        <span id="navBrand">歯車ちゃん (Haguruma-chan)</span>
+      </a>
+      <nav class="nav-links" aria-label="Section Navigation">
+        <a href="#quest" data-i18n="navQuest">GPUクエスト</a>
+        <a href="#sparks" data-i18n="navSparks">発想の原点</a>
+        <a href="#milestones" data-i18n="navMilestones">Stage 1 実績</a>
+        <a href="#kit" data-i18n="navKit">再現キット</a>
+      </nav>
+      <div class="lang-toggle" role="group" aria-label="Language Switcher">
+        <button type="button" class="lang-btn active" id="btnJa">JP</button>
+        <button type="button" class="lang-btn" id="btnEn">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill emerald" data-i18n="badgeStage">Stage 1 (M0–M4.5) 完全卒業</span>
+        <span class="pill brass" data-i18n="badgeCpu">CPU完結 ・ 0.63M Params ・ GPUなし</span>
+        <span class="pill" data-i18n="badgeLatency">1発ΔW鋳造 0.883 ms</span>
+      </div>
+      <h1 id="heroTitle">
+        中古事務PCのCPUだけで育つ、<br />
+        <span class="accent-text">0.88msで自分の重みを鍛造する</span>極小AI <span style="white-space:nowrap;">「歯車ちゃん」</span>
+      </h1>
+      <p class="hero-sub" data-i18n="heroSub">
+        巨大なLLMを力技で回すのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って新しい歯車（ΔW）を鋳造する」実験プロジェクト。Stage 1の全検証をCore i5-10500単体で完走しました。
+      </p>
+      <div class="cta-row">
+        <a href="#milestones" class="btn btn-primary" data-i18n="ctaDemos">M0〜M4.5 の実機結果を見る</a>
+        <a href="#kit" class="btn btn-cyan" data-i18n="ctaSupport">再現キットでGPU脳を応援する</a>
+        <button type="button" class="btn btn-secondary" id="btnCopyRepo" data-i18n="ctaRepo">GitHub リンクをコピー</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val brass">631,765</div>
+          <div class="kpi-label" data-i18n="kpiParams">総パラメータ数（Base 533k + 鍛冶屋 98k）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val cyan">0.883 ms</div>
+          <div class="kpi-label" data-i18n="kpiForge">ルール変異時の1発ΔW鋳造レイテンシ（CPU）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val emerald">97.22%</div>
+          <div class="kpi-label" data-i18n="kpiLogic">変異Logic 3スイート Pure Forge（離散一致）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">0 / 48</div>
+          <div class="kpi-label" data-i18n="kpiGate">M4.5 感覚ノイズ抑制後の不要W_fast誤発火</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GPU Quest -->
+    <section id="quest">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="questHeading">脳アップグレード・クエスト（GPU資金ゲージ）</h2>
+          <p class="section-desc" data-i18n="questDesc">
+            再現キットや応援による収益は100%、歯車ちゃんの「新しい脳（GPU）」を買い与える専用バケットへ計上します。
+          </p>
+        </div>
+      </div>
+      <div class="quest-panel">
+        <div class="quest-top">
+          <div class="quest-level" id="questLevelText">現在 Lv.0：FUJITSU ESPRIMO (Core i5-10500 / GPUなし)</div>
+          <div class="quest-amount" id="questAmountText">¥0 / 次目標 Lv.1 (¥20,000)</div>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="20000">
+          <div class="progress-fill" id="questProgressFill"></div>
+        </div>
+        <div class="tier-grid" id="tierGrid"></div>
+        <div class="tier-detail" id="tierDetail"></div>
+      </div>
+    </section>
+
+    <!-- Pop Sparks -->
+    <section id="sparks">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="sparksHeading">設計の出発点になった「3つの思い付き」</h2>
+          <p class="section-desc" data-i18n="sparksDesc">
+            最初から論文の数式を並べたのではなく、雑談レベルの「これいけるのでは！？」を実験と決定論テストで磨き上げました。
+          </p>
+        </div>
+      </div>
+      <div class="sparks-grid" id="sparksGrid"></div>
+    </section>
+
+    <!-- Milestones Interactive Explorer -->
+    <section id="milestones">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="msHeading">Stage 1 進化ログ（M0 → M4.5 実機検証済み）</h2>
+          <p class="section-desc" data-i18n="msDesc">
+            すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのブレイクスルーを確認できます。
+          </p>
+        </div>
+      </div>
+      <div class="ms-tabs" id="msTabs" role="tablist"></div>
+      <div class="ms-stage" id="msStage"></div>
+    </section>
+
+    <!-- Shopfront / Kits -->
+    <section id="kit">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="kitHeading">Stage 1 再現＆改造スターターキット（買い切り・維持費ゼロ）</h2>
+          <p class="section-desc" data-i18n="kitDesc">
+            コードの骨子は公開しつつ、学習済みチェックポイント・1コマンド再現環境・ハマりどころ全記録を1つのキットにまとめました。
+          </p>
+        </div>
+      </div>
+      <div class="shop-grid">
+        <div class="shop-card featured">
+          <div>
+            <span class="pill brass">JP ・ BOOTH</span>
+            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="boothTitle">歯車ちゃん Stage 1 再現＆設計メモキット</h3>
+            <div class="price-tag">¥1,000 <span style="font-size:0.8rem;color:var(--muted);font-weight:600;" data-i18n="boothBoost">（BOOST応援歓迎）</span></div>
+            <ul class="check-list" id="boothList"></ul>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnBooth" data-i18n="boothBtn">BOOTH ショップを開く（準備中リンク）</button>
+        </div>
+        <div class="shop-card">
+          <div>
+            <span class="pill">EN ・ GUMROAD</span>
+            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="gumroadTitle">Haguruma-chan Stage 1 Repro &amp; Design Kit</h3>
+            <div class="price-tag">$10+ <span style="font-size:0.8rem;color:var(--muted);font-weight:600;" data-i18n="gumroadPwyw">(Pay What You Want)</span></div>
+            <ul class="check-list" id="gumroadList"></ul>
+          </div>
+          <button type="button" class="btn btn-cyan" id="btnGumroad" data-i18n="gumroadBtn">Open Gumroad Kit (Link Placeholder)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 2 Teaser -->
+    <section id="next">
+      <div class="teaser">
+        <div style="max-width:680px;">
+          <span class="pill" style="margin-bottom:8px;" data-i18n="nextBadge">NEXT PHASE ・ Stage 2 (v2)</span>
+          <h2 style="font-size:1.25rem;margin-bottom:6px;" data-i18n="nextTitle">次は「言葉を使わない2D物理テラリウム」へ</h2>
+          <p class="section-desc" data-i18n="nextDesc">
+            Stage 1の出荷をもって Stage 2 を解凍。決定論2D物理空間の中で、V-JEPA型の潜在予測と4ステップFlow行動ヘッドを使い、重力や摩擦の突然の変化を「驚き」から瞬間適応する観察トイを育てます。
+          </p>
+        </div>
+        <span class="pill brass" data-i18n="nextStatus">MON-2 出荷で解凍予定</span>
+      </div>
+    </section>
+
+    <footer>
+      <div data-i18n="footerLeft">歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.</div>
+      <div id="footerRight">INV-1..6 / MON-1..4 Compliant · Local-First Static Showcase</div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const CONFIG = {
+      githubUrl: "https://github.com/YOUR_HANDLE/haguruma-chan",
+      boothUrl: "https://YOUR_SHOP.booth.pm/items/YOUR_ITEM_ID",
+      gumroadUrl: "https://YOUR_HANDLE.gumroad.com/l/haguruma-stage1",
+      fundJpy: 0,
+      targetLv1Jpy: 20000
+    };
+
+    const I18N = {
+      ja: {
+        navBrand: "歯車ちゃん (Haguruma-chan)",
+        navQuest: "GPUクエスト",
+        navSparks: "発想の原点",
+        navMilestones: "Stage 1 実績",
+        navKit: "再現キット",
+        badgeStage: "Stage 1 (M0–M4.5) 完全卒業",
+        badgeCpu: "CPU完結 ・ 0.63M Params ・ GPUなし",
+        badgeLatency: "1発ΔW鋳造 0.883 ms",
+        heroTitleHtml: '中古事務PCのCPUだけで育つ、<br /><span class="accent-text">0.88msで自分の重みを鍛造する</span>極小AI <span style="white-space:nowrap;">「歯車ちゃん」</span>',
+        heroSub: "巨大なLLMを力技で回すのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って新しい歯車（ΔW）を鋳造する」実験プロジェクト。Stage 1の全検証をCore i5-10500単体で完走しました。",
+        ctaDemos: "M0〜M4.5 の実機結果を見る",
+        ctaSupport: "再現キットでGPU脳を応援する",
+        ctaRepo: "GitHub リンクをコピー",
+        kpiParams: "総パラメータ数（Base 533k + 鍛冶屋 98k）",
+        kpiForge: "ルール変異時の1発ΔW鋳造レイテンシ（CPU）",
+        kpiLogic: "変異Logic 3スイート Pure Forge（離散一致）",
+        kpiGate: "M4.5 感覚ノイズ抑制後の不要W_fast誤発火",
+        questHeading: "脳アップグレード・クエスト（GPU資金ゲージ）",
+        questDesc: "再現キットや応援による収益は100%、歯車ちゃんの「新しい脳（GPU）」を買い与える専用バケットへ計上します。",
+        questLevel: "現在 Lv.0：FUJITSU ESPRIMO (Core i5-10500 / GPUなし)",
+        questAmount: "¥0 / 次目標 Lv.1 (¥20,000)",
+        sparksHeading: "設計の出発点になった「3つの思い付き」",
+        sparksDesc: "最初から論文の数式を並べたのではなく、チャット上の「これいけるのでは！？」を決定論テストで磨き上げました。",
+        msHeading: "Stage 1 進化ログ（M0 → M4.5 実機検証済み）",
+        msDesc: "すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのブレイクスルーを確認できます。",
+        kitHeading: "Stage 1 再現＆改造スターターキット（買い切り・維持費ゼロ）",
+        kitDesc: "コードの骨子は公開しつつ、学習済みチェックポイント・1コマンド再現環境・ハマりどころ全記録を1つのキットにまとめました。",
+        boothTitle: "歯車ちゃん Stage 1 再現＆設計メモキット",
+        boothBoost: "（BOOST応援歓迎）",
+        boothBtn: "BOOTH ページを開く（URL差し替え用）",
+        gumroadTitle: "Haguruma-chan Stage 1 Repro & Design Kit",
+        gumroadPwyw: "（英語圏向け / 任意上乗せ可）",
+        gumroadBtn: "Gumroad ページを開く（URL差し替え用）",
+        nextBadge: "NEXT PHASE ・ Stage 2 (v2)",
+        nextTitle: "次は「言葉を使わない2D物理テラリウム」へ",
+        nextDesc: "Stage 1の出荷をもって Stage 2 を解凍。決定論2D物理空間の中で、V-JEPA型の潜在予測と4ステップFlow行動ヘッドを使い、重力や摩擦の突然の変化を「驚き」から瞬間適応する観察トイを育てます。",
+        nextStatus: "MON-2 出荷で解凍予定",
+        footerLeft: "歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.",
+        toastRepo: "GitHub URL（差し替え用プレースホルダ）をコピーしました",
+        toastStore: "公開時に CONFIG 内の実URLへ差し替えるとそのまま遷移します",
+        tiers: [
+          { tag: "Lv.0 (現在)", name: "ESPRIMO CPU単体", goal: "¥0 ・ Core i5-10500", detail: "現在の環境。GPUなしで63万パラメータの学習・0.88ms鋳造・可視化まで完全動作しています。" },
+          { tag: "Lv.1 (次目標)", name: "クラウドGPUバースト枠", goal: "目標 ¥20,000", detail: "Stage 2（v2 物理身体性）の実験を高速に回すためのスポットGPU計算枠を確保します。" },
+          { tag: "Lv.2", name: "ローカルGPU母艦", goal: "目標 ¥100,000", detail: "別筐体Ubuntu＋中古RTX 3060 12GB母艦を自宅に構築し、月額維持費ゼロでv3開発へ。" },
+          { tag: "Lv.3", name: "16–24GB VRAM換装", goal: "目標 ¥280,000", detail: "Weight Diffusion鍛冶屋＆プラトン視覚翻訳ソケット（Stage 3）の本番学習に挑みます。" }
+        ],
+        sparks: [
+          {
+            quote: "「モデル学習の差分（ΔW）って、使い回せないか！？」",
+            arrow: "→ Dual Fast Weights ＆ GearSmith（瞬間重み鋳造）",
+            body: "本体コアの重みは凍結したまま、推論中に生じた小さな差分（W_fast）を睡眠フェーズで蒸留。翌朝にはわずか0.88msで新しいルールの差分重みを1発生成できるようになりました。"
+          },
+          {
+            quote: "「モデルって、共通の次元（プラトン的空間）を共有してないか！？」",
+            arrow: "→ 16本の離散ギア基底 {-1, 0, +1} ＆ 直交表現",
+            body: "まったく別ドメインのルール変異（論理 vs コード盤面）でも、16本の基本歯車の組み合わせ（しかも3値離散）に落とすとコサイン類似度 -0.0056 で綺麗に直交分離できました。"
+          },
+          {
+            quote: "「大きくするんじゃなくて、歯車みたいにカチカチ回して考えよう！」",
+            arrow: "→ SyncCTM（時間思考・同期行列・True Early-Exit）",
+            body: "パラメータを増やす力技を禁止し、同じ小さな反復コアの思考ティック数 T を伸ばすことでOOD性能を伸ばす設計。確信が持てた瞬間に止まる早期終了でCPU実測5.06倍高速化。"
+          }
+        ],
+        boothItems: [
+          "学習済みチェックポイント（SyncCTM + GearSmith M4.5）",
+          "CPUだけで1コマンド再現できる最小実行スクリプト一式",
+          "M0〜M4.5 設計要点メモ＆ハマりどころ全記録（日英MD）",
+          "売上100%を歯車ちゃんのGPU資金（Lv.1 ¥20,000）へ充当"
+        ],
+        gumroadItems: [
+          "Pretrained checkpoints (SyncCTM 533k + GearSmith 98k)",
+          "CPU-only 1-command reproduction & custom-rule starter code",
+          "M0–M4.5 Engineering Notes & Failure/Fix Postmortems (EN/JP)",
+          "100% of proceeds go to Haguruma-chan's GPU Upgrade Quest"
+        ],
+        milestones: [
+          {
+            id: "M0-M1",
+            tab: "M0–M1 時間で賢くなる",
+            title: "GearLang 決定論環境 ＆ 反復コアの時間スケーリング",
+            summary: "曖昧な自己採点を排した決定論実行器（0.0756ms/問）を構築。1パスモデルが崩壊するOOD深さ（d=6..16）に対し、42万パラメータの共有反復コアが思考ティック T を増やすだけで正答率を伸ばすことを証明。",
+            metrics: [
+              ["実行器レイテンシ", "0.0756 ms / 問"],
+              ["RecurrentCore サイズ", "419,864 params"],
+              ["CPU学習時間", "14.17 min (Core i5)"],
+              ["Logic OOD (d=6..16)", "T=4: 52.9% → T=16: 84.0%"]
+            ],
+            vizTitle: "OOD Logic 正答率（思考ティック T の効果）",
+            bars: [
+              { label: "T = 4 ticks", val: "52.9%", pct: 52.9, cls: "before" },
+              { label: "T = 16 ticks", val: "84.0%", pct: 84.0, cls: "after" }
+            ],
+            demoFile: "demos/M1_recurrent_time_scaling.html"
+          },
+          {
+            id: "M2",
+            tab: "M2 同期リズム & 早期終了",
+            title: "SyncCTMModel（ニューロン同期 ＆ True Early-Exit）",
+            summary: "Private NLM と 16×16 減衰同期行列を導入。簡単な問題は少ない思考ティックで即座に確信して打ち切り、難しいOOD問題だけ自動で長く考える適応計算を8,400問（重複0）で実証。",
+            metrics: [
+              ["Base SyncCTM サイズ", "533,416 params"],
+              ["評価問題数（重複 audit）", "8,400 問（overlap=0）"],
+              ["True Early-Exit CPU高速化", "5.06×"],
+              ["確信度しきい値 tau", "0.92"]
+            ],
+            vizTitle: "CPU推論スピードアップ（True Early-Exit）",
+            bars: [
+              { label: "固定最大ティック実行", val: "1.00×", pct: 20, cls: "before" },
+              { label: "確信度連動 Early-Exit", val: "5.06×", pct: 100, cls: "cyan" }
+            ],
+            demoFile: "demos/M2_sync_ctm_demo.html"
+          },
+          {
+            id: "M3",
+            tab: "M3 驚きと瞬間適応",
+            title: "Dual Fast Weights（本体凍結・0.19%の瞬間可塑性）",
+            summary: "本体コアの重み（SHA-256監視）を一切いじらず、わずか1,024パラメータ（0.192%）の Fast Weights だけで「驚き」から数問でルール変異に適応。睡眠リセット時は元の出力とビット完全一致（diff=0.0）。",
+            metrics: [
+              ["W_fast パラメータ比率", "1,024 (0.192%)"],
+              ["未見 Logic 1発正答", "96.16%"],
+              ["Code 変異リトライ正答", "95.83%"],
+              ["睡眠リセット誤差", "0.0 (完全復元)"]
+            ],
+            vizTitle: "M3 瞬間適応パフォーマンス（実機 50.13s）",
+            bars: [
+              { label: "未見 Logic 1st-try", val: "96.16%", pct: 96.2, cls: "after" },
+              { label: "Code 変異 Retry", val: "95.83%", pct: 95.8, cls: "cyan" }
+            ],
+            demoFile: "demos/M3_fast_weights_demo.html"
+          },
+          {
+            id: "M4",
+            tab: "M4 睡眠と歯車鋳造",
+            title: "GearSmith 鍛冶屋 ＆ 昼夜サイクル（3日間進化）",
+            summary: "昼間にW_fastで苦労して適応した軌跡を、夜の睡眠フェーズで鍛冶屋（GearSmith）へ蒸留。Day 3 にはプローブ2問を見るだけで 0.9ms でΔWを1発鋳造し、3値離散コード {-1, 0, +1} でも完全一致を達成。",
+            metrics: [
+              ["GearSmith サイズ", "96,700 params"],
+              ["Day 1 → Day 3 Pure Forge", "2.78% → 97.22%"],
+              ["1発鋳造レイテンシ", "0.908 ms"],
+              ["離散コード binary_ste", "97.22%（無再学習一致）"]
+            ],
+            vizTitle: "変異Logic 3スイート平均 Pure Forge 進化",
+            bars: [
+              { label: "Day 1（睡眠前）", val: "2.78%", pct: 4, cls: "before" },
+              { label: "Day 2（1晩後）", val: "94.45%", pct: 94.5, cls: "cyan" },
+              { label: "Day 3（2晩後）", val: "97.22%", pct: 97.2, cls: "after" }
+            ],
+            demoFile: "demos/M4_day_night_evolution_demo.html"
+          },
+          {
+            id: "M4.5",
+            tab: "M4.5 層別鋳造 & ノイズゲート",
+            title: "運動野の層別ΔW鋳造（IDEA-06）＆ 感覚ノイズ抑制ゲート（IDEA-07）",
+            summary: "Logic と Code 盤面変異の干渉を解消する層別ヘッド分離により、Code変異でも core_norm=0.85・Pure Forge 3倍増（25.0%・離散一致）を実現。さらに鋳造済み時の不要なW_fast誤発火を 48回 → 0回 へ完全抑制し Stage 1 卒業。",
+            metrics: [
+              ["Code Pure Forge (連続/離散)", "8.33% → 25.0% (3.0×)"],
+              ["Code vs Logic コサイン類似度", "-0.0056（ほぼ完全直交）"],
+              ["Day 2–3 不要 W_fast 発火", "48 回 → 0 回 (-100%)"],
+              ["Day 2 OOD 1st-try", "66.67% → 91.67% (+25pp)"]
+            ],
+            vizTitle: "M4.5 Before → After 実機比較（135.33s / 全9ゲートPASS）",
+            bars: [
+              { label: "Code Pure Forge (Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
+              { label: "Day 2 OOD 1st-try (Before → After)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
+              { label: "Logic 3スイート無劣化維持", val: "97.22%", pct: 97.2, cls: "after" }
+            ],
+            demoFile: "demos/M4_5_core_forging_and_gate_demo.html"
+          }
+        ]
+      },
+      en: {
+        navBrand: "Haguruma-chan",
+        navQuest: "GPU Quest",
+        navSparks: "3 Sparks",
+        navMilestones: "Stage 1 Proof",
+        navKit: "Repro Kit",
+        badgeStage: "Stage 1 (M0–M4.5) Complete",
+        badgeCpu: "CPU-Only · 0.63M Params · No GPU",
+        badgeLatency: "1-Shot ΔW Forge 0.883 ms",
+        heroTitleHtml: 'A 0.63M CPU-Native AI That <span class="accent-text">Forges Its Own Weights in 0.88 ms</span>',
+        heroSub: "Instead of scaling parameters by brute force, Haguruma-chan uses a tiny shared recurrent core (631k params) that thinks in time, adapts online via surprise-gated Fast Weights, and consolidates discrete gear weights during sleep—100% verified on a single Intel Core i5-10500 CPU.",
+        ctaDemos: "Explore M0–M4.5 Results",
+        ctaSupport: "Get the Repro Kit / Fund Her GPU",
+        ctaRepo: "Copy GitHub Link",
+        kpiParams: "Total Params (533k Base + 98k GearSmith)",
+        kpiForge: "1-Shot ΔW Forging Latency on CPU",
+        kpiLogic: "Mutated Logic 3-Suite Pure Forge (Binary Match)",
+        kpiGate: "Day 2–3 Unnecessary W_fast Firings After Gate",
+        questHeading: "Brain Upgrade Quest (GPU Fund Tracker)",
+        questDesc: "100% of proceeds from starter kits and supporter boosts go directly into Haguruma-chan's dedicated GPU hardware bucket.",
+        questLevel: "Current Lv.0: FUJITSU ESPRIMO (Core i5-10500 / CPU-Only)",
+        questAmount: "¥0 / Next Goal Lv.1 (¥20,000 ≈ $135)",
+        sparksHeading: "3 Casual Sparks That Shaped the Architecture",
+        sparksDesc: "Rather than starting from heavy theory, this project grew from three playful 'wait—what if?' ideas tested against deterministic reality.",
+        msHeading: "Stage 1 Evolution Log (M0 → M4.5 Real-CPU Verified)",
+        msDesc: "Every number below was measured on local CPU (Core i5-10500 / 16GB RAM) with zero train/eval overlap. Switch tabs to inspect each milestone.",
+        kitHeading: "Stage 1 Reproduction & Design Kit (One-Time, Zero Server Burn)",
+        kitDesc: "Core code is open, while pretrained checkpoints, 1-command CPU starter scripts, and full engineering postmortems are bundled for supporters.",
+        boothTitle: "Haguruma-chan Stage 1 Repro & Notes Kit (JP)",
+        boothBoost: "(BOOST Welcome)",
+        boothBtn: "Open BOOTH Store (Placeholder URL)",
+        gumroadTitle: "Haguruma-chan Stage 1 Repro & Design Kit",
+        gumroadPwyw: "(Pay What You Want)",
+        gumroadBtn: "Open Gumroad Kit (Placeholder URL)",
+        nextBadge: "NEXT PHASE · Stage 2 (v2)",
+        nextTitle: "Next Up: Non-Verbal 2D Physics Terrarium",
+        nextDesc: "Shipping Stage 1 unfreezes Stage 2: a deterministic 2D physics world with a V-JEPA latent predictor and 4-step Flow action head that adapts online to sudden gravity or friction shifts.",
+        nextStatus: "Unfreezes Upon MON-2 Ship",
+        footerLeft: "Haguruma-chan Project — Built on CPU, Forged by Time.",
+        toastRepo: "Copied GitHub URL (replace YOUR_HANDLE in CONFIG before deploy)",
+        toastStore: "Replace placeholder store URLs in CONFIG when your listings go live",
+        tiers: [
+          { tag: "Lv.0 (Now)", name: "ESPRIMO CPU Only", goal: "¥0 · Core i5-10500", detail: "Current setup. Full 0.63M training, 0.88ms ΔW forging, and interactive HTML diagnostics run locally without a GPU." },
+          { tag: "Lv.1 (Next)", name: "Cloud GPU Burst", goal: "Target ¥20,000 (~$135)", detail: "Unlocks fast spot-GPU bursts to iterate quickly on Stage 2 (2D physical embodiment)." },
+          { tag: "Lv.2", name: "Local RTX 3060 12GB Rig", goal: "Target ¥100,000 (~$670)", detail: "Dedicated Ubuntu box with a used RTX 3060 12GB for zero-monthly-burn Stage 3 research." },
+          { tag: "Lv.3", name: "16–24GB VRAM Upgrade", goal: "Target ¥280,000 (~$1,850)", detail: "Powers full Weight Diffusion forging and Platonic visual translation sockets in Stage 3." }
+        ],
+        sparks: [
+          {
+            quote: '"Wait—can we reuse the weight diff (ΔW) from learning?!"',
+            arrow: "→ Dual Fast Weights & GearSmith 1-Shot Forging",
+            body: "Keep the base core frozen (SHA-256 verified), adapt online with tiny Fast Weights, then distill those trajectories during sleep so GearSmith forges a fresh ΔW in 0.88 ms."
+          },
+          {
+            quote: '"Do different tasks share a common Platonic subspace?!"',
+            arrow: "→ 16 Discrete Gear Bases {-1, 0, +1} & Orthogonality",
+            body: "Compressing rule adaptations into 16 ternary gear codes cleanly separated Logic vs. Code grid mutations with a -0.0056 cosine similarity—zero interference."
+          },
+          {
+            quote: '"Don’t make it huge—make it tick like clockwork gears!"',
+            arrow: "→ SyncCTM (Time Scaling + True Early-Exit)",
+            body: "No brute-force parameter scaling. Running more ticks T on the same tiny recurrent core boosts OOD accuracy, while certainty-based early exit yields a 5.06× CPU speedup."
+          }
+        ],
+        boothItems: [
+          "Pretrained checkpoints (SyncCTM + GearSmith M4.5)",
+          "1-command CPU reproduction & custom-rule starter scripts",
+          "M0–M4.5 Engineering Notes & failure/fix logs (JP/EN)",
+          "100% allocated to Haguruma-chan's GPU Quest (Lv.1 ¥20,000)"
+        ],
+        gumroadItems: [
+          "Pretrained checkpoints (SyncCTM 533k + GearSmith 98k)",
+          "CPU-only 1-command reproduction & custom-rule starter code",
+          "M0–M4.5 Engineering Notes & Failure/Fix Postmortems (EN/JP)",
+          "100% of proceeds go to Haguruma-chan's GPU Upgrade Quest"
+        ],
+        milestones: [
+          {
+            id: "M0-M1",
+            tab: "M0–M1 Think in Time",
+            title: "Deterministic GearLang & Recurrent Time Scaling",
+            summary: "Built a 0.0756 ms/q deterministic executor so reality never lies. On OOD depths (d=6..16) where 1-pass models collapse, a 420k recurrent core climbs from 52.9% to 84.0% simply by thinking longer.",
+            metrics: [
+              ["Executor Latency", "0.0756 ms / q"],
+              ["RecurrentCore Params", "419,864"],
+              ["CPU Training Time", "14.17 min (Core i5)"],
+              ["Logic OOD (d=6..16)", "T=4: 52.9% → T=16: 84.0%"]
+            ],
+            vizTitle: "OOD Logic Accuracy vs. Thinking Ticks (T)",
+            bars: [
+              { label: "T = 4 ticks", val: "52.9%", pct: 52.9, cls: "before" },
+              { label: "T = 16 ticks", val: "84.0%", pct: 84.0, cls: "after" }
+            ],
+            demoFile: "demos/M1_recurrent_time_scaling.html"
+          },
+          {
+            id: "M2",
+            tab: "M2 Sync & Early-Exit",
+            title: "SyncCTMModel (Neuron Synchronization & Adaptive Halt)",
+            summary: "Added Private NLMs and a 16×16 decaying sync matrix. Easy prompts halt early once certainty crosses tau=0.92 while hard OOD prompts stretch compute—verified on 8,400 zero-overlap tasks.",
+            metrics: [
+              ["Base SyncCTM Params", "533,416"],
+              ["Eval Set (Zero Overlap)", "8,400 tasks"],
+              ["True Early-Exit Speedup", "5.06× on CPU"],
+              ["Certainty Threshold tau", "0.92"]
+            ],
+            vizTitle: "Real-CPU Inference Speedup (True Early-Exit)",
+            bars: [
+              { label: "Fixed Max-Tick Compute", val: "1.00×", pct: 20, cls: "before" },
+              { label: "Certainty Early-Exit", val: "5.06×", pct: 100, cls: "cyan" }
+            ],
+            demoFile: "demos/M2_sync_ctm_demo.html"
+          },
+          {
+            id: "M3",
+            tab: "M3 Surprise & W_fast",
+            title: "Dual Fast Weights (Frozen Core + 0.19% Plasticity)",
+            summary: "With base weights cryptographically frozen (SHA-256), just 1,024 Fast Weight params (0.192%) adapt online from surprise signals. Sleep reset restores base logits with bit-exact 0.0 max diff.",
+            metrics: [
+              ["W_fast Parameter Share", "1,024 (0.192%)"],
+              ["Unseen Logic 1st-Try", "96.16%"],
+              ["Mutated Code Retry", "95.83%"],
+              ["Sleep Reset Max Diff", "0.0 (Bit-Exact)"]
+            ],
+            vizTitle: "M3 Online Adaptation (CPU Runtime: 50.13s)",
+            bars: [
+              { label: "Unseen Logic 1st-Try", val: "96.16%", pct: 96.2, cls: "after" },
+              { label: "Mutated Code Retry", val: "95.83%", pct: 95.8, cls: "cyan" }
+            ],
+            demoFile: "demos/M3_fast_weights_demo.html"
+          },
+          {
+            id: "M4",
+            tab: "M4 Sleep & Forging",
+            title: "GearSmith Hypernetwork & 3-Day Sleep Evolution",
+            summary: "Daytime W_fast adaptations are distilled overnight into GearSmith. By Day 3, seeing 2 probe errors forges a rule-specific ΔW in 0.908 ms—matching continuous accuracy even with ternary {-1,0,+1} codes.",
+            metrics: [
+              ["GearSmith Params", "96,700"],
+              ["Day 1 → Day 3 Pure Forge", "2.78% → 97.22%"],
+              ["1-Shot Forge Latency", "0.908 ms"],
+              ["Binary STE Match", "97.22% (No Retrain)"]
+            ],
+            vizTitle: "Mutated Logic 3-Suite Pure Forge Across 3 Days",
+            bars: [
+              { label: "Day 1 (Before Sleep)", val: "2.78%", pct: 4, cls: "before" },
+              { label: "Day 2 (After Night 1)", val: "94.45%", pct: 94.5, cls: "cyan" },
+              { label: "Day 3 (After Night 2)", val: "97.22%", pct: 97.2, cls: "after" }
+            ],
+            demoFile: "demos/M4_day_night_evolution_demo.html"
+          },
+          {
+            id: "M4.5",
+            tab: "M4.5 Layered Forge & Gate",
+            title: "Layered Core Forging (IDEA-06) & Sensory Noise Gate (IDEA-07)",
+            summary: "Split layer heads let Code mutations forge into the recurrent core (core_norm=0.85, Pure Forge 3× to 25.0%, binary match) with -0.0056 cosine vs Logic. Adaptive noise gating cut Day 2–3 unnecessary W_fast updates from 48 to 0.",
+            metrics: [
+              ["Code Pure Forge (Cont/Bin)", "8.33% → 25.0% (3.0×)"],
+              ["Code vs Logic Cosine", "-0.0056 (Orthogonal)"],
+              ["Day 2–3 Excess W_fast", "48 → 0 (-100%)"],
+              ["Day 2 OOD 1st-Try", "66.67% → 91.67% (+25pp)"]
+            ],
+            vizTitle: "M4.5 Before → After on CPU (135.33s · 9/9 Gates PASS)",
+            bars: [
+              { label: "Code Pure Forge (Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
+              { label: "Day 2 OOD 1st-Try (Before → After)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
+              { label: "M4 Logic 3-Suite Preserved", val: "97.22%", pct: 97.2, cls: "after" }
+            ],
+            demoFile: "demos/M4_5_core_forging_and_gate_demo.html"
+          }
+        ]
+      }
+    };
+
+    let state = {
+      lang: "ja",
+      tierIdx: 0,
+      msIdx: 4
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(successMsg);
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      document.getElementById("navBrand").textContent = t.navBrand;
+      document.getElementById("heroTitle").innerHTML = t.heroTitleHtml;
+      document.getElementById("questLevelText").textContent = t.questLevel;
+      document.getElementById("questAmountText").textContent = t.questAmount;
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.textContent = t[key];
+      });
+
+      document.getElementById("btnJa").classList.toggle("active", state.lang === "ja");
+      document.getElementById("btnEn").classList.toggle("active", state.lang === "en");
+
+      const pct = Math.max(4, Math.min(100, (CONFIG.fundJpy / CONFIG.targetLv1Jpy) * 100));
+      document.getElementById("questProgressFill").style.width = pct + "%";
+
+      // Render Tiers
+      const tierGrid = document.getElementById("tierGrid");
+      tierGrid.innerHTML = t.tiers.map((tier, i) => `
+        <button type="button" class="tier-btn ${i === state.tierIdx ? "active" : ""}" data-tier="${i}">
+          <div class="tier-tag">${tier.tag}</div>
+          <div class="tier-name">${tier.name}</div>
+          <div class="tier-goal">${tier.goal}</div>
+        </button>
+      `).join("");
+      document.getElementById("tierDetail").textContent = t.tiers[state.tierIdx].detail;
+
+      // Render Sparks
+      const sparksGrid = document.getElementById("sparksGrid");
+      sparksGrid.innerHTML = t.sparks.map((s) => `
+        <div class="spark-card">
+          <div class="spark-quote">${s.quote}</div>
+          <div class="spark-arrow">${s.arrow}</div>
+          <p class="spark-body">${s.body}</p>
+        </div>
+      `).join("");
+
+      // Render Milestones
+      const msTabs = document.getElementById("msTabs");
+      msTabs.innerHTML = t.milestones.map((m, i) => `
+        <button type="button" class="ms-tab ${i === state.msIdx ? "active" : ""}" data-ms="${i}" role="tab" aria-selected="${i === state.msIdx}">
+          ${m.tab}
+        </button>
+      `).join("");
+
+      const m = t.milestones[state.msIdx];
+      document.getElementById("msStage").innerHTML = `
+        <div>
+          <div class="ms-title">${m.title}</div>
+          <p class="ms-summary">${m.summary}</p>
+          <div class="metric-list">
+            ${m.metrics.map(([k, v]) => `<div class="metric-row"><span>${k}</span><strong>${v}</strong></div>`).join("")}
+          </div>
+        </div>
+        <div class="viz-box">
+          <div class="viz-title">${m.vizTitle}</div>
+          ${m.bars.map((b) => `
+            <div class="bar-item">
+              <div class="bar-label"><span>${b.label}</span><strong>${b.val}</strong></div>
+              <div class="bar-track"><div class="bar-fill ${b.cls}" style="width:${b.pct}%"></div></div>
+            </div>
+          `).join("")}
+          <div class="demo-path">GitHub Pages Demo Slot: ${m.demoFile}</div>
+        </div>
+      `;
+
+      // Render Shop Lists
+      document.getElementById("boothList").innerHTML = t.boothItems.map((x) => `<li>${x}</li>`).join("");
+      document.getElementById("gumroadList").innerHTML = t.gumroadItems.map((x) => `<li>${x}</li>`).join("");
+    }
+
+    document.getElementById("btnJa").addEventListener("click", () => { state.lang = "ja"; render(); });
+    document.getElementById("btnEn").addEventListener("click", () => { state.lang = "en"; render(); });
+
+    document.getElementById("tierGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tier]");
+      if (!btn) return;
+      state.tierIdx = Number(btn.getAttribute("data-tier"));
+      render();
+    });
+
+    document.getElementById("msTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ms]");
+      if (!btn) return;
+      state.msIdx = Number(btn.getAttribute("data-ms"));
+      render();
+    });
+
+    document.getElementById("btnCopyRepo").addEventListener("click", () => {
+      copyText(CONFIG.githubUrl, I18N[state.lang].toastRepo);
+    });
+
+    document.getElementById("btnBooth").addEventListener("click", () => {
+      if (CONFIG.boothUrl.includes("YOUR_SHOP")) {
+        showToast(I18N[state.lang].toastStore);
+      } else {
+        window.open(CONFIG.boothUrl, "_blank", "noopener,noreferrer");
+      }
+    });
+
+    document.getElementById("btnGumroad").addEventListener("click", () => {
+      if (CONFIG.gumroadUrl.includes("YOUR_HANDLE")) {
+        showToast(I18N[state.lang].toastStore);
+      } else {
+        window.open(CONFIG.gumroadUrl, "_blank", "noopener,noreferrer");
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

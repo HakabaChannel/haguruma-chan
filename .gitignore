@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+out/
+*.pt
+
+# Google Drive ショートカット（メアド等が入るため絶対除外）
+*.gdoc
+*.gsheet
+*.gslides
+desktop.ini
+
+# 内部ダッシュボード・ロードマップ・正本メモ
+haguruma.html
+haguruma_v1_archive.html
+roadmap.json
+roadmap_*_archive.json
+歯車ちゃん*.md
+.tmp.driveupload/
+.tmp.drivedownload/

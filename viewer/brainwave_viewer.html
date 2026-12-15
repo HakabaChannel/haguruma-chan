@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>歯車ちゃん M2 | SyncCTM 脳波 &amp; 同期行列ビューア</title>
+<style>
+  :root {
+    --bg: #080d17;
+    --bg-panel: #101829;
+    --bg-card: #152137;
+    --border: #223250;
+    --text: #e6edf7;
+    --muted: #8ea1be;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #f59e0b;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --gold: #facc15;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    background: radial-gradient(circle at 18% 0%, #12203b 0%, var(--bg) 52%);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 20px 36px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  }
+  .title-block h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
+  .badge-m2 {
+    font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: linear-gradient(135deg, #0284c7, #10b981); color: #fff;
+  }
+  .subtitle { color: var(--muted); font-size: 0.84rem; margin-top: 3px; }
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .kpi .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 1.28rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+  .c-cyan { color: var(--cyan); }
+  .c-emerald { color: var(--emerald); }
+  .c-amber { color: var(--amber); }
+  .c-gold { color: var(--gold); }
+  .c-rose { color: var(--rose); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .panel-title { font-size: 0.94rem; font-weight: 700; margin: 0; }
+  .panel-note { font-size: 0.75rem; color: var(--muted); }
+  canvas { display: block; width: 100%; border-radius: 8px; background: #0a101d; }
+
+  .ep-selector {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+  }
+  .ep-btn {
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 11px; cursor: pointer; font-size: 0.78rem;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.14s ease;
+  }
+  .ep-btn:hover { border-color: var(--cyan); background: #1a2944; }
+  .ep-btn.active { border-color: var(--gold); background: #1f2f4d; box-shadow: 0 0 0 1px rgba(250,204,21,0.4); }
+  .tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .tier-easy { background: var(--emerald); }
+  .tier-medium { background: var(--amber); }
+  .tier-hard { background: var(--rose); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; margin-bottom: 14px;
+  }
+  .ctrl-btn {
+    background: #1e2d4a; color: var(--text); border: 1px solid #30456c;
+    border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+  }
+  .ctrl-btn:hover { background: #293e66; border-color: var(--cyan); }
+  .ctrl-btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .ctrl-btn.primary:hover { background: #0369a1; }
+  .slider-wrap { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 10px; }
+  .slider-box { position: relative; flex: 1; padding-top: 8px; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .halt-pin {
+    position: absolute; top: -2px; transform: translateX(-50%);
+    font-size: 0.65rem; font-weight: 700; color: var(--gold); pointer-events: none;
+    white-space: nowrap;
+  }
+  .tick-readout {
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.9rem;
+    min-width: 112px; text-align: right; color: var(--cyan);
+  }
+  select.speed-sel {
+    background: #1e2d4a; color: var(--text); border: 1px solid #30456c;
+    border-radius: 6px; padding: 5px 8px; font-size: 0.8rem;
+  }
+
+  .scope-grid {
+    display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start;
+  }
+  @media (max-width: 1080px) { .scope-grid { grid-template-columns: 1fr; } }
+
+  .sync-wrap { position: relative; }
+  .sync-tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: rgba(8,13,23,0.94); border: 1px solid var(--cyan); border-radius: 6px;
+    padding: 5px 8px; font-size: 0.72rem; color: var(--text); z-index: 10;
+    white-space: nowrap;
+  }
+  .legend-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.72rem; color: var(--muted); margin-top: 7px; gap: 8px;
+  }
+  .grad-strip {
+    flex: 1; height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, #1d4ed8, #0f172a 50%, #f59e0b 82%, #ef4444);
+  }
+  .meter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .mini-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  .mini-card .k { font-size: 0.7rem; color: var(--muted); }
+  .mini-card .v { font-size: 1.02rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+  .stack-right { display: flex; flex-direction: column; gap: 12px; }
+  .pred-strip {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;
+  }
+  .pred-chip {
+    font-size: 0.71rem; font-variant-numeric: tabular-nums;
+    padding: 3px 7px; border-radius: 6px; border: 1px solid var(--border);
+    background: #0d1526; color: var(--muted); cursor: pointer;
+  }
+  .pred-chip.ok { border-color: rgba(52,211,153,0.45); color: #a7f3d0; }
+  .pred-chip.ng { border-color: rgba(251,113,133,0.4); color: #fecdd3; }
+  .pred-chip.cur { outline: 2px solid var(--cyan); color: #fff; font-weight: 700; }
+  .pred-chip.halt { background: rgba(250,204,21,0.18); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+
+  .prompt-box {
+    margin-top: 12px; background: #0a101d; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 0.78rem; }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card);
+  }
+  .pill.pass { border-color: var(--emerald); color: var(--emerald); }
+  .pill.fail { border-color: var(--rose); color: var(--rose); }
+  .pill.halt-pill { border-color: var(--gold); color: var(--gold); }
+
+  .compare-panel { margin-top: 16px; }
+  .drop-overlay {
+    display: none; text-align: center; padding: 48px 20px; border: 2px dashed var(--border);
+    border-radius: 14px; background: var(--bg-panel); margin-top: 24px;
+  }
+  .drop-overlay.show { display: block; }
+  .file-btn {
+    display: inline-block; margin-top: 12px; padding: 8px 16px; border-radius: 8px;
+    background: var(--cyan); color: #08101d; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>歯車ちゃん (Haguruma-chan) 脳波 &amp; 同期行列ビューア <span class="badge-m2">M2 SyncCTM</span></h1>
+      <div class="subtitle" id="headerSub">Private NLM 活動履歴 × 減衰同期行列 S_t × 確信度適応停止 (Adaptive Compute)</div>
+    </div>
+    <div>
+      <label class="ctrl-btn" style="cursor:pointer;">
+        JSON 読込
+        <input id="jsonFileInput" type="file" accept=".json" style="display:none;" />
+      </label>
+    </div>
+  </header>
+
+  <div id="dropZone" class="drop-overlay">
+    <h2>脳波データ JSON がまだ読み込まれていません</h2>
+    <p style="color:var(--muted);"><code>python scripts/eval_adaptive_compute.py</code> を実行して生成される <code>out/M2_synchrony_brainwave_viewer.html</code> を開くか、出力 JSON をここにドロップしてください。</p>
+    <label class="file-btn">JSON ファイルを選択<input id="jsonFileInput2" type="file" accept=".json" style="display:none;" /></label>
+  </div>
+
+  <div id="appRoot" style="display:none;">
+    <section class="kpi-row" id="kpiRow"></section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">1. 難易度 (Depth) に応じた平均思考ティック T の自動伸縮</h2>
+          <span class="panel-note" id="stretchNote">簡単=即答 / 難問=長考</span>
+        </div>
+        <canvas id="stretchCanvas" height="240"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">2. Adaptive CTM vs 固定ティック精度比較 (ID &amp; OOD)</h2>
+          <span class="panel-note" id="accNote">過思考回避 &amp; 計算節約</span>
+        </div>
+        <canvas id="accCanvas" height="240"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">3. リアルタイム脳波・同期行列 S_t・確信度収束スコープ</h2>
+        <span class="panel-note">緑=Easy / 橙=Medium / 赤=Hard — 問題を選んで再生してください</span>
+      </div>
+
+      <div class="ep-selector" id="epSelector"></div>
+
+      <div class="controls">
+        <button class="ctrl-btn primary" id="btnPlay">▶ 再生</button>
+        <button class="ctrl-btn" id="btnPrev">◀</button>
+        <button class="ctrl-btn" id="btnNext">▶</button>
+        <button class="ctrl-btn" id="btnJumpHalt">★ 停止ティックへ</button>
+        <div class="slider-wrap">
+          <div class="slider-box">
+            <span class="halt-pin" id="haltPin">★ HALT</span>
+            <input type="range" id="tickSlider" min="1" max="24" value="1" />
+          </div>
+          <div class="tick-readout" id="tickReadout">Tick 01 / 24</div>
+        </div>
+        <select class="speed-sel" id="speedSel" title="再生速度">
+          <option value="700">0.5x (じっくり)</option>
+          <option value="380" selected>1.0x (標準)</option>
+          <option value="180">2.0x (高速)</option>
+        </select>
+      </div>
+
+      <div class="scope-grid">
+        <div>
+          <div class="panel-header" style="margin-bottom:6px;">
+            <span class="panel-title" style="font-size:0.86rem;">同期行列 S_t (16×16 ニューロン群共鳴)</span>
+            <span class="panel-note" id="syncRangeLabel">対称減衰内積</span>
+          </div>
+          <div class="sync-wrap">
+            <canvas id="syncCanvas" height="340"></canvas>
+            <div class="sync-tooltip" id="syncTooltip"></div>
+          </div>
+          <div class="legend-bar">
+            <span>逆位相 (-1.5)</span>
+            <div class="grad-strip"></div>
+            <span>強共鳴 (+1.5)</span>
+          </div>
+          <div class="meter-row">
+            <div class="mini-card">
+              <div class="k">現在確信度 C_t</div>
+              <div class="v c-cyan" id="mCert">--</div>
+            </div>
+            <div class="mini-card">
+              <div class="k">同期変化速度 ||ΔS_t||</div>
+              <div class="v c-amber" id="mSyncDelta">--</div>
+            </div>
+            <div class="mini-card">
+              <div class="k">現在予測 / 正解</div>
+              <div class="v" id="mPred">--</div>
+            </div>
+            <div class="mini-card">
+              <div class="k">適応停止ティック</div>
+              <div class="v c-gold" id="mHalt">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack-right">
+          <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+              <span class="panel-title" style="font-size:0.86rem;">Private NLM ニューロン脳波トレース (16機能群波形 z_t)</span>
+              <span class="panel-note">縦線: シアン=現在 / 金=適応停止 (HALT)</span>
+            </div>
+            <canvas id="eegCanvas" height="220"></canvas>
+          </div>
+          <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+              <span class="panel-title" style="font-size:0.86rem;">確信度 C_t &amp; 同期揺らぎ ||ΔS_t|| の収束曲線</span>
+              <span class="panel-note">点線=停止閾値 τ / 下段チップ=各ティック予測</span>
+            </div>
+            <canvas id="certCanvas" height="190"></canvas>
+            <div class="pred-strip" id="predStrip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta-badges" id="metaBadges"></div>
+      <div class="prompt-box" id="promptBox"></div>
+    </section>
+
+    <section class="panel compare-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">4. Easy（即答）vs Hard（揺れながら収束停止）並列比較</h2>
+        <span class="panel-note" id="compareNote">同じモデルが難易度だけで思考リズムを自動調整</span>
+      </div>
+      <canvas id="compareCanvas" height="210"></canvas>
+    </section>
+  </div>
+</div>
+
+<script>
+let EMBEDDED_RAW = null;
+try { EMBEDDED_RAW = __BRAINWAVE_DATA_JSON__; } catch (_) { EMBEDDED_RAW = null; }
+
+(function () {
+  let DATA = null;
+  let curEpIdx = 0;
+  let curTick = 1; // 1-indexed
+  let timer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function setupHiDPI(canvas, logicalH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width));
+    const h = logicalH;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.height = h + "px";
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function syncColor(v) {
+    // Diverging palette: -1.5 (royal blue) -> 0 (deep slate) -> +1.5 (amber/crimson)
+    const x = Math.max(-1, Math.min(1, v / 1.5));
+    if (x < 0) {
+      const t = -x;
+      const r = Math.round(14 + (37 - 14) * t);
+      const g = Math.round(22 + (99 - 22) * t);
+      const b = Math.round(38 + (235 - 38) * t);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const t = x;
+      if (t < 0.65) {
+        const u = t / 0.65;
+        const r = Math.round(14 + (245 - 14) * u);
+        const g = Math.round(22 + (158 - 22) * u);
+        const b = Math.round(38 + (11 - 38) * u);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const u = (t - 0.65) / 0.35;
+        const r = Math.round(245 + (239 - 245) * u);
+        const g = Math.round(158 + (68 - 158) * u);
+        const b = Math.round(11 + (68 - 11) * u);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+  }
+
+  function renderKPIs() {
+    const s = DATA.summary || {};
+    const m = DATA.model || {};
+    const easyT = s.mean_ticks_easy != null ? s.mean_ticks_easy.toFixed(2) : "--";
+    const hardT = s.mean_ticks_hard != null ? s.mean_ticks_hard.toFixed(2) : "--";
+    const ratio = (s.mean_ticks_easy && s.mean_ticks_hard) ? (s.mean_ticks_hard / s.mean_ticks_easy).toFixed(2) + "x" : "--";
+    const rho = s.spearman_depth_vs_ticks != null ? s.spearman_depth_vs_ticks.toFixed(3) : "--";
+    const oodAcc = s.adaptive_logic_ood_acc != null ? (s.adaptive_logic_ood_acc * 100).toFixed(1) + "%" : "--";
+    const idAcc = s.adaptive_logic_id_acc != null ? (s.adaptive_logic_id_acc * 100).toFixed(1) + "%" : "--";
+    const savings = s.compute_savings_vs_max != null ? (s.compute_savings_vs_max * 100).toFixed(1) + "%" : "--";
+    const tau = s.certainty_threshold != null ? s.certainty_threshold.toFixed(2) : (m.certainty_threshold || 0.92);
+
+    $("headerSub").textContent =
+      `SyncCTM (${(m.param_count / 1e6).toFixed(3)}M params) | NLM履歴 M=${m.history_len || 8} | ${m.n_sync_groups || 16}×${m.n_sync_groups || 16} 同期行列 S_t | 停止閾値 τ=${tau}`;
+
+    const cards = [
+      { label: "Easy (d=3–5) 平均思考T", val: easyT + " ticks", sub: "簡単な問題は即答", cls: "c-emerald" },
+      { label: "Hard (d=11–16) 平均思考T", val: hardT + " ticks", sub: `伸縮倍率 Hard/Easy = ${ratio}`, cls: "c-rose" },
+      { label: "難易度×思考T 相関 (Spearman ρ)", val: rho, sub: "正の単調伸縮の定量証拠", cls: "c-gold" },
+      { label: "Adaptive 論理 OOD 精度 (d=6–16)", val: oodAcc, sub: `ID (d=3–5): ${idAcc}`, cls: "c-cyan" },
+      { label: "最大ティック比 計算節約率", val: savings, sub: `全体平均 ${(s.mean_ticks_all || 0).toFixed(2)} / ${s.max_ticks || 24} ticks`, cls: "c-amber" },
+    ];
+    $("kpiRow").innerHTML = cards.map(c => `
+      <div class="kpi">
+        <div class="label">${c.label}</div>
+        <div class="val ${c.cls}">${c.val}</div>
+        <div class="sub">${c.sub}</div>
+      </div>
+    `).join("");
+  }
+
+  function drawStretchChart() {
+    const { ctx, w, h } = setupHiDPI($("stretchCanvas"), 240);
+    const s = DATA.summary || {};
+    const depths = s.depths || [];
+    const byDom = s.mean_ticks_by_domain_depth || {};
+    const overall = s.mean_ticks_by_depth || [];
+    const maxT = s.max_ticks || 24;
+
+    ctx.clearRect(0, 0, w, h);
+    const pad = { l: 44, r: 16, t: 24, b: 34 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    const xOf = (i) => pad.l + (depths.length > 1 ? (i / (depths.length - 1)) * pw : pw / 2);
+    const yOf = (v) => pad.t + ph - (Math.min(maxT, Math.max(0, v)) / maxT) * ph;
+
+    // ID shading (d <= 5)
+    const idCount = depths.filter(d => d <= 5).length;
+    if (idCount > 0 && depths.length > 1) {
+      const xSplit = xOf(idCount - 0.5);
+      ctx.fillStyle = "rgba(52, 211, 153, 0.06)";
+      ctx.fillRect(pad.l, pad.t, Math.max(0, xSplit - pad.l), ph);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(xSplit, pad.t); ctx.lineTo(xSplit, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#8ea1be"; ctx.font = "11px sans-serif";
+      ctx.fillText("ID (訓練 d=3–5)", pad.l + 6, pad.t + 13);
+      ctx.fillText("OOD (未学習深さ d=6–16)", xSplit + 8, pad.t + 13);
+    }
+
+    // Grid
+    ctx.strokeStyle = "rgba(34, 50, 80, 0.7)";
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const val = (maxT / 4) * g;
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = "#8ea1be"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(val.toFixed(0), pad.l - 6, y + 4);
+    }
+    ctx.textAlign = "center";
+    depths.forEach((d, i) => {
+      ctx.fillStyle = "#8ea1be";
+      ctx.fillText(String(d), xOf(i), h - 10);
+    });
+    ctx.fillText("問題深さ (Depth)", pad.l + pw / 2, h - 0);
+
+    const series = [
+      { key: "logic_chain", label: "logic_chain", color: "#fb923c", width: 2.1 },
+      { key: "logic_reductio", label: "logic_reductio", color: "#34d399", width: 2.1 },
+      { key: "code_grid_stack", label: "code_grid_stack", color: "#38bdf8", width: 1.8 },
+    ];
+    series.forEach(sr => {
+      const arr = byDom[sr.key];
+      if (!arr || arr.length !== depths.length) return;
+      ctx.strokeStyle = sr.color; ctx.lineWidth = sr.width;
+      ctx.beginPath();
+      arr.forEach((v, i) => { const x = xOf(i), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+      arr.forEach((v, i) => {
+        ctx.fillStyle = sr.color;
+        ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 2.8, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+
+    if (overall.length === depths.length) {
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 3]);
+      ctx.beginPath();
+      overall.forEach((v, i) => { const x = xOf(i), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Legend
+    let lx = pad.l + 8;
+    const ly = pad.t + ph - 10;
+    [...series, { label: "全体平均", color: "#facc15" }].forEach(it => {
+      ctx.fillStyle = it.color; ctx.fillRect(lx, ly - 7, 10, 4);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(it.label, lx + 14, ly - 2);
+      lx += ctx.measureText(it.label).width + 26;
+    });
+  }
+
+  function drawAccChart() {
+    const { ctx, w, h } = setupHiDPI($("accCanvas"), 240);
+    const s = DATA.summary || {};
+    const depths = s.depths || [];
+    const adap = s.adaptive_logic_acc_by_depth || [];
+    const fixed = s.fixed_tick_logic_acc_by_depth || {};
+
+    ctx.clearRect(0, 0, w, h);
+    const pad = { l: 44, r: 16, t: 24, b: 34 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    const xOf = (i) => pad.l + (depths.length > 1 ? (i / (depths.length - 1)) * pw : pw / 2);
+    const yOf = (v) => pad.t + ph - (Math.min(1, Math.max(0, v)) * ph);
+
+    // 50% M0 baseline line
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(0.5)); ctx.lineTo(pad.l + pw, yOf(0.5)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "rgba(34, 50, 80, 0.7)";
+    ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(val => {
+      const y = yOf(val);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = "#8ea1be"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(Math.round(val * 100) + "%", pad.l - 6, y + 4);
+    });
+    ctx.textAlign = "center";
+    depths.forEach((d, i) => { ctx.fillStyle = "#8ea1be"; ctx.fillText(String(d), xOf(i), h - 10); });
+    ctx.fillText("問題深さ (Logic Mean EM %)", pad.l + pw / 2, h - 0);
+
+    const fixedSpecs = [
+      { k: "4", label: "固定 T=4", color: "#64748b", w: 1.5 },
+      { k: "8", label: "固定 T=8", color: "#38bdf8", w: 1.7 },
+      { k: "16", label: "固定 T=16", color: "#a78bfa", w: 1.8 },
+      { k: "24", label: "固定 T=24", color: "#fb7185", w: 1.6 },
+    ];
+    fixedSpecs.forEach(sp => {
+      const arr = fixed[sp.k];
+      if (!arr || arr.length !== depths.length) return;
+      ctx.strokeStyle = sp.color; ctx.lineWidth = sp.w;
+      ctx.beginPath();
+      arr.forEach((v, i) => { const x = xOf(i), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+    });
+
+    if (adap.length === depths.length) {
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      adap.forEach((v, i) => { const x = xOf(i), y = yOf(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+      adap.forEach((v, i) => {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(xOf(i), yOf(v), 3.3, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    let lx = pad.l + 8;
+    const ly = pad.t + ph - 10;
+    [{ label: "Adaptive CTM", color: "#facc15" }, ...fixedSpecs].forEach(it => {
+      if (it.k && !fixed[it.k]) return;
+      ctx.fillStyle = it.color; ctx.fillRect(lx, ly - 7, 10, 4);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(it.label, lx + 14, ly - 2);
+      lx += ctx.measureText(it.label).width + 24;
+    });
+  }
+
+  function renderEpisodeButtons() {
+    const eps = DATA.episodes || [];
+    $("epSelector").innerHTML = eps.map((ep, idx) => {
+      const dot = ep.tier === "easy" ? "tier-easy" : (ep.tier === "medium" ? "tier-medium" : "tier-hard");
+      const mark = ep.exact_match ? "✓" : "✗";
+      return `<button class="ep-btn ${idx === curEpIdx ? "active" : ""}" data-idx="${idx}">
+        <span class="tier-dot ${dot}"></span>
+        <span><b>${ep.domain}</b> d=${ep.depth}</span>
+        <span style="color:var(--gold);">T=${ep.halt_tick}</span>
+        <span style="color:${ep.exact_match ? "var(--emerald)" : "var(--rose)"};">${mark}</span>
+      </button>`;
+    }).join("");
+    $("epSelector").querySelectorAll(".ep-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopPlay();
+        curEpIdx = Number(btn.dataset.idx);
+        curTick = 1;
+        renderEpisodeAll();
+      });
+    });
+  }
+
+  function drawSyncMatrix(ep, tickIdx) {
+    const canvas = $("syncCanvas");
+    const { ctx, w, h } = setupHiDPI(canvas, 340);
+    ctx.clearRect(0, 0, w, h);
+    const mat = ep.sync_matrices[tickIdx];
+    const G = mat.length;
+    const pad = 28;
+    const size = Math.min(w - pad * 2, h - pad * 2);
+    const ox = Math.floor((w - size) / 2);
+    const oy = Math.floor((h - size) / 2);
+    const cell = size / G;
+
+    for (let r = 0; r < G; r++) {
+      for (let c = 0; c < G; c++) {
+        ctx.fillStyle = syncColor(mat[r][c]);
+        ctx.fillRect(ox + c * cell, oy + r * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+    // Subtle grid & diagonal accent
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i <= G; i++) {
+      ctx.beginPath(); ctx.moveTo(ox + i * cell, oy); ctx.lineTo(ox + i * cell, oy + size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy + i * cell); ctx.lineTo(ox + size, oy + i * cell); ctx.stroke();
+    }
+    ctx.fillStyle = "#8ea1be"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+    for (let i = 0; i < G; i += 2) {
+      ctx.fillText("G" + i, ox + (i + 0.5) * cell, oy - 6);
+    }
+    ctx.textAlign = "right";
+    for (let i = 0; i < G; i += 2) {
+      ctx.fillText("G" + i, ox - 5, oy + (i + 0.7) * cell);
+    }
+    // Store layout for hover tooltip
+    canvas._syncGeom = { ox, oy, cell, G, mat };
+  }
+
+  function drawEEG(ep, tickIdx) {
+    const { ctx, w, h } = setupHiDPI($("eegCanvas"), 220);
+    ctx.clearRect(0, 0, w, h);
+    const chans = ep.eeg_channels; // G x T
+    const G = chans.length;
+    const T = chans[0].length;
+    const pad = { l: 38, r: 14, t: 16, b: 22 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const xOf = (t) => pad.l + (T > 1 ? (t / (T - 1)) * pw : 0);
+
+    // Post-halt dimmed region
+    const haltIdx = Math.min(T - 1, Math.max(0, ep.halt_tick - 1));
+    if (ep.halted_by_threshold && haltIdx < T - 1) {
+      ctx.fillStyle = "rgba(250, 204, 21, 0.05)";
+      ctx.fillRect(xOf(haltIdx), pad.t, pad.l + pw - xOf(haltIdx), ph);
+    }
+
+    const rowH = ph / G;
+    const palette = ["#38bdf8", "#34d399", "#a78bfa", "#fbbf24", "#fb7185", "#2dd4bf", "#60a5fa", "#f472b6"];
+    for (let g = 0; g < G; g++) {
+      const midY = pad.t + (g + 0.5) * rowH;
+      ctx.strokeStyle = "rgba(34, 50, 80, 0.5)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(pad.l, midY); ctx.lineTo(pad.l + pw, midY); ctx.stroke();
+
+      ctx.strokeStyle = palette[g % palette.length];
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let t = 0; t <= tickIdx; t++) {
+        const x = xOf(t);
+        const y = midY - chans[g][t] * (rowH * 0.44);
+        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Faint preview of remaining ticks
+      if (tickIdx < T - 1) {
+        ctx.strokeStyle = "rgba(142, 161, 190, 0.22)";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let t = tickIdx; t < T; t++) {
+          const x = xOf(t);
+          const y = midY - chans[g][t] * (rowH * 0.44);
+          t === tickIdx ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      if (g % 2 === 0) {
+        ctx.fillStyle = "#64748b"; ctx.font = "9px monospace"; ctx.textAlign = "right";
+        ctx.fillText("G" + g, pad.l - 5, midY + 3);
+      }
+    }
+
+    // Halt line
+    const hx = xOf(haltIdx);
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#facc15"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("HALT@" + ep.halt_tick, Math.min(w - 30, Math.max(pad.l + 24, hx)), pad.t - 4);
+
+    // Current tick cursor
+    const cx = xOf(tickIdx);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#8ea1be"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+    for (let t = 0; t < T; t += Math.max(1, Math.floor(T / 8))) {
+      ctx.fillText("t" + (t + 1), xOf(t), h - 6);
+    }
+  }
+
+  function drawCertChart(ep, tickIdx) {
+    const { ctx, w, h } = setupHiDPI($("certCanvas"), 190);
+    ctx.clearRect(0, 0, w, h);
+    const certs = ep.certainties;
+    const sdeltas = ep.sync_deltas;
+    const T = certs.length;
+    const tau = ep.certainty_threshold || 0.92;
+    const pad = { l: 42, r: 16, t: 18, b: 24 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const xOf = (t) => pad.l + (T > 1 ? (t / (T - 1)) * pw : 0);
+    const yOf = (v) => pad.t + ph - Math.max(0, Math.min(1.05, v)) / 1.05 * ph;
+
+    // Horizontal grid
+    ctx.strokeStyle = "rgba(34, 50, 80, 0.7)"; ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = "#8ea1be"; ctx.font = "10px monospace"; ctx.textAlign = "right";
+      ctx.fillText(Math.round(v * 100) + "%", pad.l - 6, y + 3);
+    });
+
+    // Threshold line tau
+    const ty = yOf(tau);
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.85)"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, ty); ctx.lineTo(pad.l + pw, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#facc15"; ctx.font = "10px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(`閾値 τ=${tau.toFixed(2)}`, pad.l + pw - 2, ty - 4);
+
+    // Sync velocity ||dS_t|| normalized (amber dashed)
+    const maxSd = Math.max(0.4, ...sdeltas);
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.75)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    for (let t = 0; t < T; t++) {
+      const x = xOf(t), y = yOf(Math.min(1.0, sdeltas[t] / maxSd));
+      t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Certainty full faint + active bright line
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.30)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let t = 0; t < T; t++) {
+      const x = xOf(t), y = yOf(certs[t]);
+      t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let t = 0; t <= tickIdx; t++) {
+      const x = xOf(t), y = yOf(certs[t]);
+      t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Dots colored by correctness
+    for (let t = 0; t <= tickIdx; t++) {
+      ctx.fillStyle = ep.tick_correct[t] ? "#34d399" : "#fb7185";
+      ctx.beginPath(); ctx.arc(xOf(t), yOf(certs[t]), t === tickIdx ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Halt marker star
+    const haltIdx = Math.min(T - 1, Math.max(0, ep.halt_tick - 1));
+    const hx = xOf(haltIdx);
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath(); ctx.arc(hx, yOf(certs[haltIdx]), 5.5, 0, Math.PI * 2); ctx.fill();
+
+    // Legend
+    ctx.font = "10px sans-serif"; ctx.textAlign = "left";
+    ctx.fillStyle = "#38bdf8"; ctx.fillText("━ 確信度 C_t (緑点=正解 / 赤点=誤答)", pad.l + 6, pad.t + 12);
+    ctx.fillStyle = "#f59e0b"; ctx.fillText("┄ 同期揺らぎ ||ΔS_t||", pad.l + 218, pad.t + 12);
+  }
+
+  function drawEasyVsHardCompare() {
+    const eps = DATA.episodes || [];
+    const easy = eps.find(e => e.tier === "easy" && e.exact_match) || eps.find(e => e.tier === "easy") || eps[0];
+    const hard = [...eps].reverse().find(e => e.tier === "hard" && e.exact_match) || [...eps].reverse().find(e => e.tier === "hard") || eps[eps.length - 1];
+    if (!easy || !hard) return;
+
+    $("compareNote").textContent =
+      `Easy (${easy.domain} d=${easy.depth} → T=${easy.halt_tick}で即答) vs Hard (${hard.domain} d=${hard.depth} → T=${hard.halt_tick}で収束停止)`;
+
+    const { ctx, w, h } = setupHiDPI($("compareCanvas"), 210);
+    ctx.clearRect(0, 0, w, h);
+    const T = Math.max(easy.certainties.length, hard.certainties.length);
+    const tau = easy.certainty_threshold || 0.92;
+    const pad = { l: 46, r: 20, t: 24, b: 30 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const xOf = (t) => pad.l + (T > 1 ? (t / (T - 1)) * pw : 0);
+    const yOf = (v) => pad.t + ph - Math.max(0, Math.min(1.05, v)) / 1.05 * ph;
+
+    ctx.strokeStyle = "rgba(34, 50, 80, 0.7)"; ctx.lineWidth = 1;
+    [0, 0.5, 1.0].forEach(v => {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = "#8ea1be"; ctx.font = "11px monospace"; ctx.textAlign = "right";
+      ctx.fillText(Math.round(v * 100) + "%", pad.l - 8, y + 4);
+    });
+    for (let t = 0; t < T; t += 2) {
+      ctx.fillStyle = "#8ea1be"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+      ctx.fillText("T=" + (t + 1), xOf(t), h - 8);
+    }
+
+    // Threshold line
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.85)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(tau)); ctx.lineTo(pad.l + pw, yOf(tau)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const plotOne = (ep, color, label) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ep.certainties.forEach((c, t) => {
+        const x = xOf(t), y = yOf(c);
+        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      const hi = Math.min(ep.certainties.length - 1, Math.max(0, ep.halt_tick - 1));
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(xOf(hi), yOf(ep.certainties[hi]), 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#080d17"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(`${label} (HALT@${ep.halt_tick})`, Math.min(w - 140, xOf(hi) + 8), Math.max(pad.t + 12, yOf(ep.certainties[hi]) - 8));
+    };
+
+    plotOne(easy, "#34d399", `Easy d=${easy.depth}`);
+    plotOne(hard, "#fb7185", `Hard d=${hard.depth}`);
+  }
+
+  function renderEpisodeAll() {
+    const ep = DATA.episodes[curEpIdx];
+    if (!ep) return;
+    const T = ep.certainties.length;
+    curTick = Math.max(1, Math.min(T, curTick));
+    const tickIdx = curTick - 1;
+
+    renderEpisodeButtons();
+
+    const slider = $("tickSlider");
+    slider.min = "1";
+    slider.max = String(T);
+    slider.value = String(curTick);
+    const haltPct = T > 1 ? ((ep.halt_tick - 1) / (T - 1)) * 100 : 0;
+    $("haltPin").style.left = haltPct + "%";
+    $("haltPin").textContent = `★ HALT@${ep.halt_tick}`;
+    $("tickReadout").textContent = `Tick ${String(curTick).padStart(2, "0")} / ${String(T).padStart(2, "0")}`;
+
+    $("mCert").textContent = (ep.certainties[tickIdx] * 100).toFixed(1) + "%";
+    $("mSyncDelta").textContent = ep.sync_deltas[tickIdx].toFixed(3);
+    const predTok = ep.tick_answers[tickIdx];
+    const okNow = ep.tick_correct[tickIdx];
+    $("mPred").innerHTML = `<span style="color:${okNow ? "var(--emerald)" : "var(--rose)"};">${predTok}</span> <span style="color:var(--muted);font-size:0.78rem;">(正解: ${ep.gold_answer})</span>`;
+    $("mHalt").textContent = `T = ${ep.halt_tick}` + (ep.halted_by_threshold ? " (納得停止)" : " (上限選択)");
+
+    drawSyncMatrix(ep, tickIdx);
+    drawEEG(ep, tickIdx);
+    drawCertChart(ep, tickIdx);
+
+    $("predStrip").innerHTML = ep.tick_answers.map((ans, idx) => {
+      const t = idx + 1;
+      const cls = [
+        "pred-chip",
+        ep.tick_correct[idx] ? "ok" : "ng",
+        t === curTick ? "cur" : "",
+        t === ep.halt_tick ? "halt" : "",
+      ].join(" ");
+      return `<span class="${cls}" data-t="${t}">t${t}:${ans} (${Math.round(ep.certainties[idx] * 100)}%)${t === ep.halt_tick ? " ★" : ""}</span>`;
+    }).join("");
+    $("predStrip").querySelectorAll(".pred-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        stopPlay();
+        curTick = Number(ch.dataset.t);
+        renderEpisodeAll();
+      });
+    });
+
+    $("metaBadges").innerHTML = `
+      <span class="pill">ID: <b>${ep.id}</b></span>
+      <span class="pill">Domain: <b>${ep.domain}</b></span>
+      <span class="pill">Depth: <b>d=${ep.depth}</b> (${ep.tier})</span>
+      <span class="pill halt-pill">停止ティック: <b>T=${ep.halt_tick}</b> / ${ep.max_ticks}</span>
+      <span class="pill">思考中の答え揺れ回数: <b>${ep.pred_flips}回</b></span>
+      <span class="pill ${ep.exact_match ? "pass" : "fail"}">実行器判定: <b>${ep.exec_status}</b> (Surprise=${ep.surprise})</span>
+    `;
+    $("promptBox").textContent = `PROMPT: ${ep.prompt_text}\nGOLD  : ${ep.gold_answer}   |   FINAL (at T=${ep.halt_tick}): ${ep.final_answer}`;
+  }
+
+  function startPlay() {
+    if (timer) return;
+    $("btnPlay").textContent = "⏸ 一時停止";
+    const stepMs = Number($("speedSel").value) || 380;
+    timer = setInterval(() => {
+      const ep = DATA.episodes[curEpIdx];
+      if (!ep) return;
+      curTick = curTick >= ep.certainties.length ? 1 : curTick + 1;
+      renderEpisodeAll();
+    }, stepMs);
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    $("btnPlay").textContent = "▶ 再生";
+  }
+
+  function loadData(obj) {
+    if (!obj || !Array.isArray(obj.episodes) || obj.episodes.length === 0) {
+      alert("有効な脳波データ JSON (episodes配列) ではありません。");
+      return;
+    }
+    DATA = obj;
+    $("dropZone").classList.remove("show");
+    $("appRoot").style.display = "block";
+    // Start on a hard episode if available so the oscillation-to-convergence jumps out immediately!
+    const hardIdx = DATA.episodes.findIndex(e => e.tier === "hard" && e.exact_match);
+    curEpIdx = hardIdx >= 0 ? hardIdx : 0;
+    curTick = Math.min(DATA.episodes[curEpIdx].halt_tick, DATA.episodes[curEpIdx].certainties.length);
+    renderKPIs();
+    drawStretchChart();
+    drawAccChart();
+    drawEasyVsHardCompare();
+    renderEpisodeAll();
+  }
+
+  // Event wiring
+  $("btnPlay").addEventListener("click", () => (timer ? stopPlay() : startPlay()));
+  $("btnPrev").addEventListener("click", () => { stopPlay(); curTick = Math.max(1, curTick - 1); renderEpisodeAll(); });
+  $("btnNext").addEventListener("click", () => {
+    stopPlay();
+    const ep = DATA.episodes[curEpIdx];
+    curTick = Math.min(ep.certainties.length, curTick + 1);
+    renderEpisodeAll();
+  });
+  $("btnJumpHalt").addEventListener("click", () => {
+    stopPlay();
+    curTick = DATA.episodes[curEpIdx].halt_tick;
+    renderEpisodeAll();
+  });
+  $("tickSlider").addEventListener("input", (e) => {
+    stopPlay();
+    curTick = Number(e.target.value);
+    renderEpisodeAll();
+  });
+  $("speedSel").addEventListener("change", () => {
+    if (timer) { stopPlay(); startPlay(); }
+  });
+
+  // Sync matrix hover tooltip
+  $("syncCanvas").addEventListener("mousemove", (e) => {
+    const canvas = $("syncCanvas");
+    const geom = canvas._syncGeom;
+    const tip = $("syncTooltip");
+    if (!geom || !DATA) { tip.style.display = "none"; return; }
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const c = Math.floor((x - geom.ox) / geom.cell);
+    const r = Math.floor((y - geom.oy) / geom.cell);
+    if (r >= 0 && r < geom.G && c >= 0 && c < geom.G) {
+      const val = geom.mat[r][c];
+      const rates = DATA.model && DATA.model.decay_rates ? DATA.model.decay_rates : null;
+      const rTxt = rates ? ` | 減衰率 r=${rates[r][c].toFixed(3)}` : "";
+      tip.textContent = `S_t[G${r}, G${c}] = ${val >= 0 ? "+" : ""}${val.toFixed(3)}${rTxt}`;
+      tip.style.left = Math.min(rect.width - 180, x + 12) + "px";
+      tip.style.top = Math.max(6, y - 28) + "px";
+      tip.style.display = "block";
+    } else {
+      tip.style.display = "none";
+    }
+  });
+  $("syncCanvas").addEventListener("mouseleave", () => { $("syncTooltip").style.display = "none"; });
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { loadData(JSON.parse(String(reader.result))); }
+      catch (err) { alert("JSON 解析エラー: " + err.message); }
+    };
+    reader.readAsText(file);
+  }
+  [$("jsonFileInput"), $("jsonFileInput2")].forEach(inp => {
+    inp.addEventListener("change", (e) => handleFile(e.target.files[0]));
+  });
+  document.body.addEventListener("dragover", (e) => e.preventDefault());
+  document.body.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  window.addEventListener("resize", () => {
+    if (!DATA) return;
+    drawStretchChart();
+    drawAccChart();
+    drawEasyVsHardCompare();
+    renderEpisodeAll();
+  });
+
+  if (EMBEDDED_RAW && typeof EMBEDDED_RAW === "object") {
+    loadData(EMBEDDED_RAW);
+  } else {
+    $("dropZone").classList.add("show");
+  }
+})();
+</script>
+</body>
+</html>
