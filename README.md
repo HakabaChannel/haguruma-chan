@@ -4,7 +4,7 @@
 
 *Built and verified 100% on a GPU-less Intel Core i5-10500 (16GB RAM) office desktop.*
 
-[Live Showcase & Demos](https://YOUR_HANDLE.github.io/haguruma-chan/) · [Repro Kit + Checkpoints (Gumroad $10+)](https://YOUR_HANDLE.gumroad.com/l/haguruma-stage1) · [日本語キット (BOOTH ¥1,000+)](https://YOUR_SHOP.booth.pm/items/YOUR_ITEM_ID)
+[Live Showcase & Demos](https://hakabachannel.github.io/haguruma-chan/) · [Repro Kit + Checkpoints (Gumroad $10+)](https://hakabachannel.gumroad.com/l/dvuawh) · [日本語キット (BOOTH ¥1,000+)](https://hakabachannel.booth.pm/items/9401476)
 
 ---
 
@@ -37,7 +37,7 @@ python -m unittest discover -s tests -p "test_*.py"
 python scripts/run_day_night_cycle.py --days 3 --include-code-curriculum
 ```
 
-> Want to skip training and test 0.88ms weight forging immediately? Pretrained checkpoints (`sync_ctm_seed42.pt`, `gear_smith_m4_5_seed42.pt`) + full bilingual engineering postmortems are available in the **Stage 1 Repro Kit** ([Gumroad $10+](https://YOUR_HANDLE.gumroad.com/l/haguruma-stage1) / [BOOTH ¥1,000+](https://YOUR_SHOP.booth.pm/items/YOUR_ITEM_ID)).
+> Want to skip training and test 0.88ms weight forging immediately? Pretrained checkpoints (`sync_ctm_seed42.pt`, `gear_smith_m4_5_seed42.pt`) + full bilingual engineering postmortems are available in the **Stage 1 Repro Kit** ([Gumroad $10+](https://hakabachannel.gumroad.com/l/dvuawh) / [BOOTH ¥1,000+](https://hakabachannel.booth.pm/items/9401476)).
 
 ## GPU Upgrade Quest (Lv.0 → Lv.1)
 
@@ -55,4 +55,4 @@ python scripts/run_day_night_cycle.py --days 3 --include-code-curriculum
 - **操縦席を壊さず瞬間適応（M3）**: 本体コアを凍結（SHA-256検証）したまま、0.19%の Fast Weights だけで突然のルール変異に適応。
 - **眠って歯車を鋳造する（M4〜M4.5）**: 睡眠フェーズで昼間の適応を鍛冶屋（GearSmith）へ蒸留し、翌朝には **0.883 ms** で離散ギア `{-1, 0, +1}` の差分重みを1発鋳造。感覚ノイズ抑制ゲートにより Day 2〜3 の不要な `W_fast` 誤発火も `48回 → 0回` へ抑え込み、Stage 1 の全9ゲートを突破しました。
 
-詳しい開発記は Zenn/note 記事へ、学習済みモデル同梱の再現キットは [BOOTH](https://YOUR_SHOP.booth.pm/items/YOUR_ITEM_ID) からどうぞ！
+詳しい開発記は Zenn/note 記事へ、学習済みモデル同梱の再現キットは [BOOTH](https://hakabachannel.booth.pm/items/9401476) からどうぞ！
