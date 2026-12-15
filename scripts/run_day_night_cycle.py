@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import html
 import json
 from pathlib import Path
@@ -56,6 +55,7 @@ from haguruma.env.gearlang import (
     SCHEMA_VERSION,
     STANDARD_RULES,
     VOCAB_SHA256,
+    episode_canonical_hash,
 )
 from haguruma.env.generator import GeneratedSample, GeneratorTaskType, generate_dataset
 from haguruma.models.fast_weights import (
@@ -68,22 +68,30 @@ from haguruma.models.gear_smith import CodeMode, GearSmith, GearSmithConfig
 from haguruma.models.sync_ctm import SyncCTMModel
 
 
-def _prompt_hash(prompt_ids: Sequence[int]) -> str:
-    payload = ",".join(str(int(v)) for v in prompt_ids).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+def _sample_canonical_hash(sample: GeneratedSample) -> str:
+    """Return the canonical 24-char BLAKE2b hash matching train_sync_ctm.py."""
+    return episode_canonical_hash(sample.episode)
 
 
 def _load_train_hashes(path: Path) -> set[str]:
     if not path.exists():
         return set()
     data = json.loads(path.read_text(encoding="utf-8"))
+    raw_hashes: list[str] = []
     if isinstance(data, list):
-        return {str(x) for x in data}
-    if isinstance(data, dict):
+        raw_hashes = [str(x) for x in data]
+    elif isinstance(data, dict):
         for key in ("prompt_hashes", "hashes", "train_hashes"):
             if key in data and isinstance(data[key], list):
-                return {str(x) for x in data[key]}
-    return set()
+                raw_hashes = [str(x) for x in data[key]]
+                break
+    hashes = set(raw_hashes)
+    if any(len(h) != 24 for h in hashes):
+        bad = next(h for h in hashes if len(h) != 24)
+        raise ValueError(
+            f"Expected 24-char BLAKE2b canonical hashes in {path}, got length {len(bad)} ({bad!r})"
+        )
+    return hashes
 
 
 def _suite_specs() -> list[dict[str, Any]]:
@@ -979,7 +987,7 @@ def main() -> int:
         day_hashes: set[str] = set()
         for _, samples in day_data.values():
             for s in samples:
-                h = _prompt_hash(s.encoded.prompt_ids)
+                h = _sample_canonical_hash(s)
                 total_samples_checked += 1
                 day_hashes.add(h)
                 if h in train_hashes:
@@ -2111,7 +2119,7 @@ def _run_m4_5_comparison(args: argparse.Namespace) -> int:
         day_hashes: set[str] = set()
         for _, samples in day_data.values():
             for s in samples:
-                h = _prompt_hash(s.encoded.prompt_ids)
+                h = _sample_canonical_hash(s)
                 total_samples_checked += 1
                 day_hashes.add(h)
                 if h in train_hashes:

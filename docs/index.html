@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Haguruma-chan (歯車ちゃん) — 0.6M CPU-Native Self-Forging AI</title>
+  <title>Haguruma-chan (歯車ちゃん) — 0.63M CPU-Native Self-Forging AI</title>
   <style>
     :root {
       --bg: #0b101b;
@@ -19,6 +19,7 @@
       --emerald: #34d399;
       --emerald-soft: rgba(52, 211, 153, 0.14);
       --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
       --radius: 14px;
       --maxw: 1080px;
     }
@@ -121,7 +122,7 @@
 
     /* Hero */
     .hero {
-      padding: 56px 0 36px;
+      padding: 52px 0 28px;
     }
     .badge-row {
       display: flex;
@@ -151,6 +152,16 @@
       background: var(--emerald-soft);
       color: #6ee7b7;
     }
+    .pill.cyan {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--cyan-soft);
+      color: #7dd3fc;
+    }
+    .pill.rose {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: var(--rose-soft);
+      color: #fda4af;
+    }
     h1 {
       font-size: clamp(1.65rem, 3.4vw, 2.55rem);
       line-height: 1.18;
@@ -164,10 +175,10 @@
       -webkit-text-fill-color: transparent;
     }
     .hero-sub {
-      max-width: 740px;
-      font-size: 1.04rem;
+      max-width: 780px;
+      font-size: 1.02rem;
       color: var(--muted);
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
     .cta-row {
       display: flex;
@@ -179,14 +190,15 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 11px 20px;
+      padding: 10px 18px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       border: 1px solid transparent;
       transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
     }
     .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-sm { padding: 8px 13px; font-size: 0.82rem; border-radius: 8px; }
     .btn-primary {
       background: var(--brass);
       color: #0b101b;
@@ -207,7 +219,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px;
-      margin: 28px 0 42px;
+      margin: 26px 0 22px;
     }
     .kpi-card {
       background: var(--surface);
@@ -216,7 +228,7 @@
       padding: 16px 18px;
     }
     .kpi-val {
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       font-weight: 800;
       color: var(--text);
       line-height: 1.2;
@@ -230,9 +242,44 @@
       color: var(--muted);
     }
 
+    /* Live Preview Gallery */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #080c15;
+      display: block;
+    }
+    .preview-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .preview-cap strong { color: var(--text); }
+
     /* Sections */
     section {
-      padding: 28px 0;
+      padding: 26px 0;
     }
     .section-head {
       display: flex;
@@ -269,13 +316,13 @@
       margin-bottom: 14px;
     }
     .quest-level {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
-      color: #fcd34d;
+      color: #6ee7b7;
     }
     .quest-amount {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--text);
       background: rgba(11, 16, 27, 0.65);
@@ -296,7 +343,7 @@
       height: 100%;
       width: 4%;
       min-width: 10px;
-      background: linear-gradient(90deg, var(--brass), var(--cyan));
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
       border-radius: 999px;
       transition: width 0.5s ease;
     }
@@ -325,6 +372,7 @@
       text-transform: uppercase;
       margin-bottom: 4px;
     }
+    .tier-tag.unlocked { color: var(--emerald); }
     .tier-name {
       font-size: 0.9rem;
       font-weight: 700;
@@ -405,7 +453,7 @@
       border-radius: 16px;
       padding: 22px;
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
+      grid-template-columns: 1.2fr 1fr;
       gap: 22px;
       align-items: start;
     }
@@ -413,7 +461,7 @@
       .ms-stage { grid-template-columns: 1fr; }
     }
     .ms-title {
-      font-size: 1.22rem;
+      font-size: 1.2rem;
       font-weight: 800;
       margin-bottom: 8px;
     }
@@ -434,10 +482,10 @@
       padding: 8px 12px;
       background: var(--surface-2);
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     .metric-row span:first-child { color: var(--muted); }
-    .metric-row strong { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .metric-row strong { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
 
     /* Visual Bar Box */
     .viz-box {
@@ -479,24 +527,29 @@
     .bar-fill.before { background: #64748b; }
     .bar-fill.after { background: linear-gradient(90deg, var(--brass), var(--emerald)); }
     .bar-fill.cyan { background: var(--cyan); }
-    .demo-path {
+
+    .viz-preview {
       margin-top: 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: rgba(24, 35, 56, 0.7);
-      padding: 8px 10px;
+      width: 100%;
       border-radius: 8px;
-      border: 1px dashed var(--border);
+      border: 1px solid var(--border);
+      display: block;
+      background: #080c15;
+    }
+    .demo-actions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    /* Shopfront */
-    .shop-grid {
+    /* Audit & Open Archive Grid */
+    .audit-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 16px;
     }
-    .shop-card {
+    .audit-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -504,28 +557,38 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
-    .shop-card.featured {
-      border-color: rgba(245, 158, 11, 0.5);
+    .audit-card.featured {
+      border-color: rgba(56, 189, 248, 0.45);
     }
-    .price-tag {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: #fcd34d;
-      margin: 6px 0;
+    .audit-card.caution {
+      border-color: rgba(251, 113, 133, 0.35);
     }
     .check-list {
       list-style: none;
       display: grid;
-      gap: 7px;
+      gap: 8px;
       font-size: 0.87rem;
       color: var(--muted);
-      margin-top: 10px;
+      margin-top: 8px;
     }
     .check-list li::before {
-      content: "✓ ";
-      color: var(--emerald);
+      content: "• ";
+      color: var(--cyan);
+      font-weight: 800;
+    }
+    .caution-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .caution-list li::before {
+      content: "▸ ";
+      color: var(--rose);
       font-weight: 800;
     }
 
@@ -589,8 +652,8 @@
       <nav class="nav-links" aria-label="Section Navigation">
         <a href="#quest" data-i18n="navQuest">GPUクエスト</a>
         <a href="#sparks" data-i18n="navSparks">発想の原点</a>
-        <a href="#milestones" data-i18n="navMilestones">Stage 1 実績</a>
-        <a href="#kit" data-i18n="navKit">再現キット</a>
+        <a href="#milestones" data-i18n="navMilestones">Stage 1 デモ＆実績</a>
+        <a href="#audit" data-i18n="navAudit">公開コード＆監査ノート</a>
       </nav>
       <div class="lang-toggle" role="group" aria-label="Language Switcher">
         <button type="button" class="lang-btn active" id="btnJa">JP</button>
@@ -602,20 +665,20 @@
   <main id="top" class="container">
     <section class="hero">
       <div class="badge-row">
-        <span class="pill emerald" data-i18n="badgeStage">Stage 1 (M0–M4.5) 完全卒業</span>
-        <span class="pill brass" data-i18n="badgeCpu">CPU完結 ・ 0.63M Params ・ GPUなし</span>
-        <span class="pill" data-i18n="badgeLatency">1発ΔW鋳造 0.883 ms</span>
+        <span class="pill emerald" data-i18n="badgeStage">Stage 1 (M0–M4.9) 誠実クローズ → Stage 2 解凍</span>
+        <span class="pill brass" data-i18n="badgeCpu">CPU完結 ・ 0.63M Params ・ 1ms小脳</span>
+        <span class="pill cyan" data-i18n="badgeLatency">1発ΔW鋳造 0.883 ms</span>
       </div>
       <h1 id="heroTitle">
-        中古事務PCのCPUだけで育つ、<br />
-        <span class="accent-text">0.88msで自分の重みを鍛造する</span>極小AI <span style="white-space:nowrap;">「歯車ちゃん」</span>
+        LLMの下に潜る、<br />
+        <span class="accent-text">0.88msで自分の重みを鍛造する</span>極小の動的適応小脳 <span style="white-space:nowrap;">「歯車ちゃん」</span>
       </h1>
       <p class="hero-sub" data-i18n="heroSub">
-        巨大なLLMを力技で回すのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って新しい歯車（ΔW）を鋳造する」実験プロジェクト。Stage 1の全検証をCore i5-10500単体で完走しました。
+        巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。
       </p>
       <div class="cta-row">
-        <a href="#milestones" class="btn btn-primary" data-i18n="ctaDemos">M0〜M4.5 の実機結果を見る</a>
-        <a href="#kit" class="btn btn-cyan" data-i18n="ctaSupport">再現キットでGPU脳を応援する</a>
+        <a href="#milestones" class="btn btn-primary" data-i18n="ctaDemos">M0〜M4.5 の実機デモを開く</a>
+        <a href="https://github.com/HakabaChannel/haguruma-chan" target="_blank" rel="noopener noreferrer" class="btn btn-cyan" data-i18n="ctaGitHub">GitHub でコード・結果を見る</a>
         <button type="button" class="btn btn-secondary" id="btnCopyRepo" data-i18n="ctaRepo">GitHub リンクをコピー</button>
       </div>
 
@@ -626,15 +689,32 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-val cyan">0.883 ms</div>
-          <div class="kpi-label" data-i18n="kpiForge">ルール変異時の1発ΔW鋳造レイテンシ（CPU）</div>
+          <div class="kpi-label" data-i18n="kpiForge">ギア1発鋳造レイテンシ（プローブ後CPU計測）</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val emerald">97.22%</div>
-          <div class="kpi-label" data-i18n="kpiLogic">変異Logic 3スイート Pure Forge（離散一致）</div>
+          <div class="kpi-val emerald">1.54× / 5.06×</div>
+          <div class="kpi-label" data-i18n="kpiSpeed">全問平均ティック削減 / Logic Easy対Hard速度比</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val">0 / 48</div>
-          <div class="kpi-label" data-i18n="kpiGate">M4.5 感覚ノイズ抑制後の不要W_fast誤発火</div>
+          <div class="kpi-val">0 / 322</div>
+          <div class="kpi-label" data-i18n="kpiOverlap">BLAKE2b厳密再検証による train/eval 重複</div>
+        </div>
+      </div>
+
+      <div class="preview-grid">
+        <div class="preview-card">
+          <img src="demos/M1_latent_walk_and_depth_generalization.gif" alt="M1 Recurrent Core latent walk and depth scaling" />
+          <div class="preview-cap">
+            <span data-i18n="prevM1"><strong>M1 連続潜在思考</strong>：思考ティック T 増加でOOD論理が伸びる様子</span>
+            <a href="#milestones" class="btn btn-sm btn-secondary" data-jump-ms="0" data-i18n="prevOpen">詳細を見る</a>
+          </div>
+        </div>
+        <div class="preview-card">
+          <img src="demos/M3_surprise_fast_weights_adaptation.gif" alt="M3 Surprise-gated Fast Weights adaptation" />
+          <div class="preview-cap">
+            <span data-i18n="prevM3"><strong>M3 驚き×Fast Weights</strong>：本体凍結のまま推論中に地形を曲げる</span>
+            <a href="#milestones" class="btn btn-sm btn-secondary" data-jump-ms="2" data-i18n="prevOpen">詳細を見る</a>
+          </div>
         </div>
       </div>
     </section>
@@ -643,18 +723,18 @@
     <section id="quest">
       <div class="section-head">
         <div>
-          <h2 data-i18n="questHeading">脳アップグレード・クエスト（GPU資金ゲージ）</h2>
+          <h2 data-i18n="questHeading">脳アップグレード・クエスト（Lv.1 解凍済み → Lv.2 母艦へ）</h2>
           <p class="section-desc" data-i18n="questDesc">
-            再現キットや応援による収益は100%、歯車ちゃんの「新しい脳（GPU）」を買い与える専用バケットへ計上します。
+            研究進行を売上でロックしません。Google AI Pro (Colab) で Lv.1 を解放済みとし、Stage 2 の無料公開体験・玩具・プラグイン完成後に Lv.2 自宅GPU母艦を目指します。
           </p>
         </div>
       </div>
       <div class="quest-panel">
         <div class="quest-top">
-          <div class="quest-level" id="questLevelText">現在 Lv.0：FUJITSU ESPRIMO (Core i5-10500 / GPUなし)</div>
-          <div class="quest-amount" id="questAmountText">¥0 / 次目標 Lv.1 (¥20,000)</div>
+          <div class="quest-level" id="questLevelText">現在 Lv.1：Core i5-10500 ＋ Google AI Pro (Colab GPU 解放済み)</div>
+          <div class="quest-amount" id="questAmountText">¥0 / 次目標 Lv.2 自宅GPU母艦 (¥100,000)</div>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="20000">
+        <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100000">
           <div class="progress-fill" id="questProgressFill"></div>
         </div>
         <div class="tier-grid" id="tierGrid"></div>
@@ -668,7 +748,7 @@
         <div>
           <h2 data-i18n="sparksHeading">設計の出発点になった「3つの思い付き」</h2>
           <p class="section-desc" data-i18n="sparksDesc">
-            最初から論文の数式を並べたのではなく、雑談レベルの「これいけるのでは！？」を実験と決定論テストで磨き上げました。
+            最初から論文の数式を並べたのではなく、雑談レベルの「これいけるのでは！？」を決定論テストと自己監査で磨き上げています。
           </p>
         </div>
       </div>
@@ -679,9 +759,9 @@
     <section id="milestones">
       <div class="section-head">
         <div>
-          <h2 data-i18n="msHeading">Stage 1 進化ログ（M0 → M4.5 実機検証済み）</h2>
+          <h2 data-i18n="msHeading">Stage 1 実機デモ＆進化ログ（M0 → M4.5）</h2>
           <p class="section-desc" data-i18n="msDesc">
-            すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのブレイクスルーを確認できます。
+            すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのインタラクティブHTMLやGIFを直接開けます。
           </p>
         </div>
       </div>
@@ -689,34 +769,37 @@
       <div class="ms-stage" id="msStage"></div>
     </section>
 
-    <!-- Shopfront / Kits -->
-    <section id="kit">
+    <!-- Open Archive & Honest Audit Notes -->
+    <section id="audit">
       <div class="section-head">
         <div>
-          <h2 data-i18n="kitHeading">Stage 1 再現＆改造スターターキット（買い切り・維持費ゼロ）</h2>
-          <p class="section-desc" data-i18n="kitDesc">
-            コードの骨子は公開しつつ、学習済みチェックポイント・1コマンド再現環境・ハマりどころ全記録を1つのキットにまとめました。
+          <h2 data-i18n="auditHeading">公開アーカイブ ＆ Stage 1 誠実監査ノート（INV-7）</h2>
+          <p class="section-desc" data-i18n="auditDesc">
+            有料スターターキットの販売はいったん休止し、Stage 1 の全コード・デモと「見えてきた限界・ベンチマークの穴」をオープンに記録します。
           </p>
         </div>
       </div>
-      <div class="shop-grid">
-        <div class="shop-card featured">
+      <div class="audit-grid">
+        <div class="audit-card featured">
           <div>
-            <span class="pill brass">JP ・ BOOTH</span>
-            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="boothTitle">歯車ちゃん Stage 1 再現＆設計メモキット</h3>
-            <div class="price-tag">¥1,000 <span style="font-size:0.8rem;color:var(--muted);font-weight:600;" data-i18n="boothBoost">（BOOST応援歓迎）</span></div>
-            <ul class="check-list" id="boothList"></ul>
+            <span class="pill cyan" data-i18n="archivePill">OPEN ARCHIVE · 販売一時停止中</span>
+            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="archiveTitle">Stage 1 公開コード ＆ インタラクティブデモ</h3>
+            <ul class="check-list" id="archiveList"></ul>
           </div>
-          <button type="button" class="btn btn-primary" id="btnBooth" data-i18n="boothBtn">BOOTH で再現キットを見る</button>
+          <div class="demo-actions">
+            <a href="https://github.com/HakabaChannel/haguruma-chan" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="archiveBtnRepo">GitHub リポジトリを開く</a>
+            <a href="demos/M4_5_core_forging_and_gate_demo.html" target="_blank" rel="noopener noreferrer" class="btn btn-cyan" data-i18n="archiveBtnDemo">M4.5 HTMLデモを開く</a>
+          </div>
         </div>
-        <div class="shop-card">
+        <div class="audit-card caution">
           <div>
-            <span class="pill">EN ・ GUMROAD</span>
-            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="gumroadTitle">Haguruma-chan Stage 1 Repro &amp; Design Kit</h3>
-            <div class="price-tag">$10+ <span style="font-size:0.8rem;color:var(--muted);font-weight:600;" data-i18n="gumroadPwyw">(Pay What You Want)</span></div>
-            <ul class="check-list" id="gumroadList"></ul>
+            <span class="pill rose" data-i18n="caveatPill">HONEST AUDIT · 自己検証で見つかった制約</span>
+            <h3 style="margin-top:10px;font-size:1.12rem;" data-i18n="caveatTitle">Stage 1 の数字を読むときの重要注記</h3>
+            <ul class="caution-list" id="caveatList"></ul>
           </div>
-          <button type="button" class="btn btn-cyan" id="btnGumroad" data-i18n="gumroadBtn">Open Gumroad Kit (EN)</button>
+          <div style="font-size:0.8rem;color:var(--muted);" data-i18n="caveatFooter">
+            ※これらを隠さず記録した上で、再学習に日数を溶かさず本来の目的である非言語・物理世界（Stage 2）へ進みます。
+          </div>
         </div>
       </div>
     </section>
@@ -724,20 +807,20 @@
     <!-- Stage 2 Teaser -->
     <section id="next">
       <div class="teaser">
-        <div style="max-width:680px;">
-          <span class="pill" style="margin-bottom:8px;" data-i18n="nextBadge">NEXT PHASE ・ Stage 2 (v2)</span>
-          <h2 style="font-size:1.25rem;margin-bottom:6px;" data-i18n="nextTitle">次は「言葉を使わない2D物理テラリウム」へ</h2>
+        <div style="max-width:720px;">
+          <span class="pill emerald" style="margin-bottom:8px;" data-i18n="nextBadge">NEXT PHASE · Stage 2 (v2) 解凍開始</span>
+          <h2 style="font-size:1.25rem;margin-bottom:6px;" data-i18n="nextTitle">次は「ブラウザ60FPSで触れる非言語2D物理 × Diffusion」へ</h2>
           <p class="section-desc" data-i18n="nextDesc">
-            Stage 1の出荷をもって Stage 2 を解凍。決定論2D物理空間の中で、V-JEPA型の潜在予測と4ステップFlow行動ヘッドを使い、重力や摩擦の突然の変化を「驚き」から瞬間適応する観察トイを育てます。
+            M5の共通2D物理から M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）、M7（4ステップFlow行動「デノイズの扇」）、M8（Latent Gear Diffusion鍛冶屋＋8文字ギアコード交換＋複合変異A+B）へと一直線に進み、並列で¥3,000実機クローラー（M8.5）にも挑戦します。
           </p>
         </div>
-        <span class="pill brass" data-i18n="nextStatus">MON-2 出荷で解凍予定</span>
+        <span class="pill cyan" data-i18n="nextStatus">T-M4.9-01 完了で M5 即開始</span>
       </div>
     </section>
 
     <footer>
       <div data-i18n="footerLeft">歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.</div>
-      <div id="footerRight">INV-1..6 / MON-1..4 Compliant · Local-First Static Showcase</div>
+      <div id="footerRight">INV-1..7 / MON-1..4 Compliant · Open Static Showcase</div>
     </footer>
   </main>
 
@@ -746,10 +829,8 @@
   <script>
     const CONFIG = {
       githubUrl: "https://github.com/HakabaChannel/haguruma-chan",
-      boothUrl: "https://hakabachannel.booth.pm/items/9401476",
-      gumroadUrl: "https://hakabachannel.gumroad.com/l/dvuawh",
       fundJpy: 0,
-      targetLv1Jpy: 20000
+      targetLv2Jpy: 100000
     };
 
     const I18N = {
@@ -757,84 +838,87 @@
         navBrand: "歯車ちゃん (Haguruma-chan)",
         navQuest: "GPUクエスト",
         navSparks: "発想の原点",
-        navMilestones: "Stage 1 実績",
-        navKit: "再現キット",
-        badgeStage: "Stage 1 (M0–M4.5) 完全卒業",
-        badgeCpu: "CPU完結 ・ 0.63M Params ・ GPUなし",
+        navMilestones: "Stage 1 デモ＆実績",
+        navAudit: "公開コード＆監査ノート",
+        badgeStage: "Stage 1 (M0–M4.9) 誠実クローズ → Stage 2 解凍",
+        badgeCpu: "CPU完結 ・ 0.63M Params ・ 1ms小脳",
         badgeLatency: "1発ΔW鋳造 0.883 ms",
-        heroTitleHtml: '中古事務PCのCPUだけで育つ、<br /><span class="accent-text">0.88msで自分の重みを鍛造する</span>極小AI <span style="white-space:nowrap;">「歯車ちゃん」</span>',
-        heroSub: "巨大なLLMを力技で回すのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って新しい歯車（ΔW）を鋳造する」実験プロジェクト。Stage 1の全検証をCore i5-10500単体で完走しました。",
-        ctaDemos: "M0〜M4.5 の実機結果を見る",
-        ctaSupport: "再現キットでGPU脳を応援する",
+        heroTitleHtml: 'LLMの下に潜る、<br /><span class="accent-text">0.88msで自分の重みを鍛造する</span>極小の動的適応小脳 <span style="white-space:nowrap;">「歯車ちゃん」</span>',
+        heroSub: "巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。",
+        ctaDemos: "M0〜M4.5 の実機デモを開く",
+        ctaGitHub: "GitHub でコード・結果を見る",
         ctaRepo: "GitHub リンクをコピー",
         kpiParams: "総パラメータ数（Base 533k + 鍛冶屋 98k）",
-        kpiForge: "ルール変異時の1発ΔW鋳造レイテンシ（CPU）",
-        kpiLogic: "変異Logic 3スイート Pure Forge（離散一致）",
-        kpiGate: "M4.5 感覚ノイズ抑制後の不要W_fast誤発火",
-        questHeading: "脳アップグレード・クエスト（GPU資金ゲージ）",
-        questDesc: "再現キットや応援による収益は100%、歯車ちゃんの「新しい脳（GPU）」を買い与える専用バケットへ計上します。",
-        questLevel: "現在 Lv.0：FUJITSU ESPRIMO (Core i5-10500 / GPUなし)",
-        questAmount: "¥0 / 次目標 Lv.1 (¥20,000)",
+        kpiForge: "ギア1発鋳造レイテンシ（プローブ後CPU計測）",
+        kpiSpeed: "全問平均ティック削減 / Logic Easy対Hard速度比",
+        kpiOverlap: "BLAKE2b厳密再検証による train/eval 重複",
+        prevM1: "<strong>M1 連続潜在思考</strong>：思考ティック T 増加でOOD論理が伸びる様子",
+        prevM3: "<strong>M3 驚き×Fast Weights</strong>：本体凍結のまま推論中に地形を曲げる",
+        prevOpen: "詳細＆デモを見る",
+        questHeading: "脳アップグレード・クエスト（Lv.1 解凍済み → Lv.2 母艦へ）",
+        questDesc: "研究進行を売上でロックしません。Google AI Pro (Colab) で Lv.1 を解放済みとし、Stage 2 の無料公開体験・玩具・プラグイン完成後に Lv.2 自宅GPU母艦を目指します。",
+        questLevel: "現在 Lv.1：Core i5-10500 ＋ Google AI Pro (Colab GPU 解放済み)",
+        questAmount: "¥0 / 次目標 Lv.2 自宅GPU母艦 (¥100,000)",
         sparksHeading: "設計の出発点になった「3つの思い付き」",
-        sparksDesc: "最初から論文の数式を並べたのではなく、チャット上の「これいけるのでは！？」を決定論テストで磨き上げました。",
-        msHeading: "Stage 1 進化ログ（M0 → M4.5 実機検証済み）",
-        msDesc: "すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのブレイクスルーを確認できます。",
-        kitHeading: "Stage 1 再現＆改造スターターキット（買い切り・維持費ゼロ）",
-        kitDesc: "コードの骨子は公開しつつ、学習済みチェックポイント・1コマンド再現環境・ハマりどころ全記録を1つのキットにまとめました。",
-        boothTitle: "歯車ちゃん Stage 1 再現＆設計メモキット",
-        boothBoost: "（BOOST応援歓迎）",
-        boothBtn: "BOOTH で再現キットを見る",
-        gumroadTitle: "Haguruma-chan Stage 1 Repro & Design Kit",
-        gumroadPwyw: "（英語圏向け / 任意上乗せ可）",
-        gumroadBtn: "Gumroad で再現キットを見る (EN)",
-        nextBadge: "NEXT PHASE ・ Stage 2 (v2)",
-        nextTitle: "次は「言葉を使わない2D物理テラリウム」へ",
-        nextDesc: "Stage 1の出荷をもって Stage 2 を解凍。決定論2D物理空間の中で、V-JEPA型の潜在予測と4ステップFlow行動ヘッドを使い、重力や摩擦の突然の変化を「驚き」から瞬間適応する観察トイを育てます。",
-        nextStatus: "MON-2 出荷で解凍予定",
+        sparksDesc: "最初から論文の数式を並べたのではなく、チャット上の「これいけるのでは！？」を決定論テストと自己監査で磨き上げています。",
+        msHeading: "Stage 1 実機デモ＆進化ログ（M0 → M4.5）",
+        msDesc: "すべてローカル CPU（Core i5-10500 / 16GB RAM）で実測。タブを切り替えて各マイルストーンのインタラクティブHTMLやGIFを直接開けます。",
+        auditHeading: "公開アーカイブ ＆ Stage 1 誠実監査ノート（INV-7）",
+        auditDesc: "有料スターターキットの販売はいったん休止し、Stage 1 の全コード・デモと「見えてきた限界・ベンチマークの穴」をオープンに記録します。",
+        archivePill: "OPEN ARCHIVE · 販売一時停止中",
+        archiveTitle: "Stage 1 公開コード ＆ インタラクティブデモ",
+        archiveBtnRepo: "GitHub リポジトリを開く",
+        archiveBtnDemo: "M4.5 HTMLデモを開く",
+        caveatPill: "HONEST AUDIT · 自己検証で見つかった制約",
+        caveatTitle: "Stage 1 の数字を読むときの重要注記",
+        caveatFooter: "※これらを隠さず記録した上で、再学習に日数を溶かさず本来の目的である非言語・物理世界（Stage 2）へ進みます。",
+        nextBadge: "NEXT PHASE · Stage 2 (v2) 解凍開始",
+        nextTitle: "次は「ブラウザ60FPSで触れる非言語2D物理 × Diffusion」へ",
+        nextDesc: "M5の共通2D物理から M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）、M7（4ステップFlow行動「デノイズの扇」）、M8（Latent Gear Diffusion鍛冶屋＋8文字ギアコード交換＋複合変異A+B）へと一直線に進み、並列で¥3,000実機クローラー（M8.5）にも挑戦します。",
+        nextStatus: "T-M4.9-01 完了で M5 即開始",
         footerLeft: "歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.",
-        toastRepo: "GitHub URL（差し替え用プレースホルダ）をコピーしました",
-        toastStore: "公開時に CONFIG 内の実URLへ差し替えるとそのまま遷移します",
+        toastRepo: "GitHub リポジトリの URL をコピーしました",
         tiers: [
-          { tag: "Lv.0 (現在)", name: "ESPRIMO CPU単体", goal: "¥0 ・ Core i5-10500", detail: "現在の環境。GPUなしで63万パラメータの学習・0.88ms鋳造・可視化まで完全動作しています。" },
-          { tag: "Lv.1 (次目標)", name: "クラウドGPUバースト枠", goal: "目標 ¥20,000", detail: "Stage 2（v2 物理身体性）の実験を高速に回すためのスポットGPU計算枠を確保します。" },
-          { tag: "Lv.2", name: "ローカルGPU母艦", goal: "目標 ¥100,000", detail: "別筐体Ubuntu＋中古RTX 3060 12GB母艦を自宅に構築し、月額維持費ゼロでv3開発へ。" },
-          { tag: "Lv.3", name: "16–24GB VRAM換装", goal: "目標 ¥280,000", detail: "Weight Diffusion鍛冶屋＆プラトン視覚翻訳ソケット（Stage 3）の本番学習に挑みます。" }
+          { tag: "Lv.0 (解放済み)", name: "ESPRIMO CPU単体", goal: "¥0 ・ Core i5-10500", unlocked: true, detail: "ローカル母機。GPUなしで63万パラメータの学習・0.88ms鋳造・ブラウザ推論の基礎を完走しました。" },
+          { tag: "Lv.1 (現在・解放済み)", name: "Google AI Pro / Colab", goal: "契約済み ・ 追加投資¥0", unlocked: true, detail: "Google AI Pro の Colab GPU 枠により、Stage 2 の並列物理学習や Latent Gear Diffusion、Stage 3 の先行実験を追加資金ゼロで回せます。" },
+          { tag: "Lv.2 (次目標)", name: "ローカルGPU母艦", goal: "目標 ¥100,000", unlocked: false, detail: "別筐体Ubuntu＋中古RTX 3060 12GB母艦を自宅に構築。Stage 2 の無料生き物体験・玩具・1ms NPC脳プラグイン（Q2/Q3）から獲得を目指します。" },
+          { tag: "Lv.3", name: "16–24GB VRAM換装", goal: "目標 ¥280,000", unlocked: false, detail: "大型マルチモーダル視覚エンコーダ常駐によるプラトン相対表現ソケットの拡張を目指します。" }
         ],
         sparks: [
           {
             quote: "「モデル学習の差分（ΔW）って、使い回せないか！？」",
             arrow: "→ Dual Fast Weights ＆ GearSmith（瞬間重み鋳造）",
-            body: "本体コアの重みは凍結したまま、推論中に生じた小さな差分（W_fast）を睡眠フェーズで蒸留。翌朝にはわずか0.88msで新しいルールの差分重みを1発生成できるようになりました。"
+            body: "本体コアをSHA-256監視で凍結したまま、推論中の適応を薄い W_fast に閉じ込め睡眠で蒸留。0.883ms で3値離散ギア {-1,0,+1} を鋳造できる骨格が動き出しました。"
           },
           {
-            quote: "「モデルって、共通の次元（プラトン的空間）を共有してないか！？」",
-            arrow: "→ 16本の離散ギア基底 {-1, 0, +1} ＆ 直交表現",
-            body: "まったく別ドメインのルール変異（論理 vs コード盤面）でも、16本の基本歯車の組み合わせ（しかも3値離散）に落とすとコサイン類似度 -0.0056 で綺麗に直交分離できました。"
+            quote: "「モデルって、共通の空間（プラトン表現）を持ってないか！？」",
+            arrow: "→ 非干渉16ギア基底 ＆ Stage 3 相対表現ソケットへ",
+            body: "Stage 1では単一モデル内でLogicとCodeを層分離し cos=-0.0056 の非干渉化を確認。この知見を活かし、Stage 3 (M9) ではアンカー類似度（Relative Representations）による異種AI間翻訳へ挑みます。"
           },
           {
             quote: "「大きくするんじゃなくて、歯車みたいにカチカチ回して考えよう！」",
-            arrow: "→ SyncCTM（時間思考・同期行列・True Early-Exit）",
-            body: "パラメータを増やす力技を禁止し、同じ小さな反復コアの思考ティック数 T を伸ばすことでOOD性能を伸ばす設計。確信が持てた瞬間に止まる早期終了でCPU実測5.06倍高速化。"
+            arrow: "→ SyncCTM（時間思考・同期行列・適応停止）",
+            body: "8-bit 逐次論理では思考ティック T を伸ばすほど OOD 正答率が上昇（M2で全8,400問平均 1.54× のティック削減）。一方 Code 系では停滞したため、次は連続物理へ舞台を移します。"
           }
         ],
-        boothItems: [
-          "学習済みチェックポイント（SyncCTM + GearSmith M4.5）",
-          "CPUだけで1コマンド再現できる最小実行スクリプト一式",
-          "M0〜M4.5 設計要点メモ＆ハマりどころ全記録（日英MD）",
-          "売上100%を歯車ちゃんのGPU資金（Lv.1 ¥20,000）へ充当"
+        archiveItems: [
+          "BOOTH / Gumroad の有償キット販売はいったん休止し、Stage 1 全ソースコードとデモを無料公開",
+          "全7点の Stage 1 可視化アセット（PNG / GIF / インタラクティブHTML）を本ページから直接閲覧可能",
+          "評価スクリプトの _prompt_hash 不一致（SHA-256 vs BLAKE2b）を修正し、M3 (0/112) と M4/M4.5 (0/210) の重複ゼロを再検証済み",
+          "有料化は「60FPSブラウザ生き物体験」と「1ms適応NPC脳プラグイン」が形になる Stage 2 以降（Q2/Q3）へ集中"
         ],
-        gumroadItems: [
-          "Pretrained checkpoints (SyncCTM 533k + GearSmith 98k)",
-          "CPU-only 1-command reproduction & custom-rule starter code",
-          "M0–M4.5 Engineering Notes & Failure/Fix Postmortems (EN/JP)",
-          "100% of proceeds go to Haguruma-chan's GPU Upgrade Quest"
+        caveatItems: [
+          "Logic 97.22%の正体：2値 {T,F} の変異問題で元と答えが異なる例だけ抽出すると 100% NOT反転になり、binary_ste では core_norm=0.0（出口Readout反転）で解けていました。",
+          "Code SwapTurns 25.0%：内部構造を変える変異は n=12 問中 3問（1/12→3/12、Day1時点で2/12）の参考値に留まります。また Code OOD d>=6 の0%崩壊には未見命令 REPEAT_2/3 投入の影響も含まれます。",
+          "M2「5.06×」の内訳：Code を除外した Logic の短系列（Easy）と長系列（Hard）の実測比較で、うち ~2.08× は系列長差（O(L^2)）です。全8,400問平均のティック削減比は 1.54×（24.0→15.565）です。",
+          "cos=-0.0056 直交性：睡眠蒸留時のドメイン別L2ペナルティ（LogicはCore抑制、CodeはReadout抑制）による人工的な分離であり、異種AI間のプラトン表現実証は Stage 3 (M9) で行います。"
         ],
         milestones: [
           {
             id: "M0-M1",
             tab: "M0–M1 時間で賢くなる",
             title: "GearLang 決定論環境 ＆ 反復コアの時間スケーリング",
-            summary: "曖昧な自己採点を排した決定論実行器（0.0756ms/問）を構築。1パスモデルが崩壊するOOD深さ（d=6..16）に対し、42万パラメータの共有反復コアが思考ティック T を増やすだけで正答率を伸ばすことを証明。",
+            summary: "曖昧な自己採点を排した決定論実行器（0.0756ms/問）を構築。1パスモデルが崩壊するOOD深さ（d=6..16）に対し、42万パラメータの共有反復コアが思考ティック T を増やすだけで Logic OOD を 52.9% → 84.0% へ伸ばしました（※Code系はd>=6の未見命令REPEAT影響もあり0%停滞）。",
             metrics: [
               ["実行器レイテンシ", "0.0756 ms / 問"],
               ["RecurrentCore サイズ", "419,864 params"],
@@ -846,53 +930,64 @@
               { label: "T = 4 ticks", val: "52.9%", pct: 52.9, cls: "before" },
               { label: "T = 16 ticks", val: "84.0%", pct: 84.0, cls: "after" }
             ],
-            demoFile: "demos/M1_recurrent_time_scaling.html"
+            previewImg: "demos/M1_latent_walk_and_depth_generalization.gif",
+            demos: [
+              { label: "M0 敗北曲線 (PNG)", href: "demos/M0_baseline_collapse_curve.png" },
+              { label: "M1 深度曲線 (PNG)", href: "demos/M1_recurrent_depth_curve.png" },
+              { label: "M1 思考軌跡 (GIF)", href: "demos/M1_latent_walk_and_depth_generalization.gif" }
+            ]
           },
           {
             id: "M2",
-            tab: "M2 同期リズム & 早期終了",
-            title: "SyncCTMModel（ニューロン同期 ＆ True Early-Exit）",
-            summary: "Private NLM と 16×16 減衰同期行列を導入。簡単な問題は少ない思考ティックで即座に確信して打ち切り、難しいOOD問題だけ自動で長く考える適応計算を8,400問（重複0）で実証。",
+            tab: "M2 同期リズム & 適応停止",
+            title: "SyncCTMModel（ニューロン同期 ＆ 適応停止）",
+            summary: "Private NLM と 16×16 減衰同期行列を導入。8,400問全体で平均ティックを 24.0 → 15.565（1.54×削減）、Logic Easy 対 Hard の実測時間は 5.06× 差（内~2.08×は系列長差、Codeは24tick固定）。",
             metrics: [
               ["Base SyncCTM サイズ", "533,416 params"],
-              ["評価問題数（重複 audit）", "8,400 問（overlap=0）"],
-              ["True Early-Exit CPU高速化", "5.06×"],
+              ["全8,400問 ティック削減", "1.54× (24.0 → 15.565)"],
+              ["Logic Easy vs Hard 実測", "5.06× (系列長差含む)"],
               ["確信度しきい値 tau", "0.92"]
             ],
-            vizTitle: "CPU推論スピードアップ（True Early-Exit）",
+            vizTitle: "M2 適応計算（全8,400問平均 & Logic比較）",
             bars: [
-              { label: "固定最大ティック実行", val: "1.00×", pct: 20, cls: "before" },
-              { label: "確信度連動 Early-Exit", val: "5.06×", pct: 100, cls: "cyan" }
+              { label: "固定24ティック基準", val: "1.00× (24.0 ticks)", pct: 28, cls: "before" },
+              { label: "全8,400問平均 削減比", val: "1.54× (15.565 ticks)", pct: 55, cls: "after" },
+              { label: "Logic Easy対Hard実測比", val: "5.06× (長さ差込)", pct: 100, cls: "cyan" }
             ],
-            demoFile: "demos/M2_sync_ctm_demo.html"
+            demos: [
+              { label: "脳波＆同期ビューアを開く (HTML)", href: "demos/M2_synchrony_brainwave_viewer.html", primary: true }
+            ]
           },
           {
             id: "M3",
             tab: "M3 驚きと瞬間適応",
             title: "Dual Fast Weights（本体凍結・0.19%の瞬間可塑性）",
-            summary: "本体コアの重み（SHA-256監視）を一切いじらず、わずか1,024パラメータ（0.192%）の Fast Weights だけで「驚き」から数問でルール変異に適応。睡眠リセット時は元の出力とビット完全一致（diff=0.0）。",
+            summary: "本体コア（SHA-256監視）を一切いじらず、1,024パラメータ（0.192%）の W_fast を推論中に更新。睡眠リセット時は元出力とビット完全一致（diff=0.0）。※Logicは2値NOT反転、Codeは同一問題リトライ95.83%・未見1発は0〜23%。",
             metrics: [
               ["W_fast パラメータ比率", "1,024 (0.192%)"],
-              ["未見 Logic 1発正答", "96.16%"],
-              ["Code 変異リトライ正答", "95.83%"],
+              ["Logic 変異 1発正答 (2値)", "96.16%"],
+              ["Code 変異 同一問題Retry", "95.83% (未見0–23%)"],
               ["睡眠リセット誤差", "0.0 (完全復元)"]
             ],
             vizTitle: "M3 瞬間適応パフォーマンス（実機 50.13s）",
             bars: [
-              { label: "未見 Logic 1st-try", val: "96.16%", pct: 96.2, cls: "after" },
-              { label: "Code 変異 Retry", val: "95.83%", pct: 95.8, cls: "cyan" }
+              { label: "Logic 変異 1st-try (2値)", val: "96.16%", pct: 96.2, cls: "after" },
+              { label: "Code 変異 Retry (同問再試行)", val: "95.83%", pct: 95.8, cls: "cyan" }
             ],
-            demoFile: "demos/M3_fast_weights_demo.html"
+            previewImg: "demos/M3_surprise_fast_weights_adaptation.gif",
+            demos: [
+              { label: "M3 適応アニメーションを見る (GIF)", href: "demos/M3_surprise_fast_weights_adaptation.gif", primary: true }
+            ]
           },
           {
             id: "M4",
             tab: "M4 睡眠と歯車鋳造",
             title: "GearSmith 鍛冶屋 ＆ 昼夜サイクル（3日間進化）",
-            summary: "昼間にW_fastで苦労して適応した軌跡を、夜の睡眠フェーズで鍛冶屋（GearSmith）へ蒸留。Day 3 にはプローブ2問を見るだけで 0.9ms でΔWを1発鋳造し、3値離散コード {-1, 0, +1} でも完全一致を達成。",
+            summary: "昼間にW_fastで乗り切った軌跡を夜の睡眠で GearSmith へ蒸留。プローブ2問の誤差から 0.908ms でΔWを1発鋳造し、3値離散コード {-1, 0, +1} でも一致を達成（Logic 2値反転領域）。",
             metrics: [
               ["GearSmith サイズ", "96,700 params"],
               ["Day 1 → Day 3 Pure Forge", "2.78% → 97.22%"],
-              ["1発鋳造レイテンシ", "0.908 ms"],
+              ["1発鋳造レイテンシ", "0.908 ms (プローブ後)"],
               ["離散コード binary_ste", "97.22%（無再学習一致）"]
             ],
             vizTitle: "変異Logic 3スイート平均 Pure Forge 進化",
@@ -901,26 +996,30 @@
               { label: "Day 2（1晩後）", val: "94.45%", pct: 94.5, cls: "cyan" },
               { label: "Day 3（2晩後）", val: "97.22%", pct: 97.2, cls: "after" }
             ],
-            demoFile: "demos/M4_day_night_evolution_demo.html"
+            demos: [
+              { label: "M4 睡眠進化デモを開く (HTML)", href: "demos/M4_sleep_forging_evolution_demo.html", primary: true }
+            ]
           },
           {
             id: "M4.5",
-            tab: "M4.5 層別鋳造 & ノイズゲート",
+            tab: "M4.5 層別鋳造 & ゲート",
             title: "運動野の層別ΔW鋳造（IDEA-06）＆ 感覚ノイズ抑制ゲート（IDEA-07）",
-            summary: "Logic と Code 盤面変異の干渉を解消する層別ヘッド分離により、Code変異でも core_norm=0.85・Pure Forge 3倍増（25.0%・離散一致）を実現。さらに鋳造済み時の不要なW_fast誤発火を 48回 → 0回 へ完全抑制し Stage 1 卒業。",
+            summary: "ドメイン別層分離により Code 側でも core_norm=0.85 を確認（Pure Forge Day3 Before 1/12 → After 3/12 = 25.0%, n=12）。また Day 2–3 の Logic/標準スイートで不要 W_fast 誤発火を 48→0回へ抑制。",
             metrics: [
-              ["Code Pure Forge (連続/離散)", "8.33% → 25.0% (3.0×)"],
-              ["Code vs Logic コサイン類似度", "-0.0056（ほぼ完全直交）"],
-              ["Day 2–3 不要 W_fast 発火", "48 回 → 0 回 (-100%)"],
-              ["Day 2 OOD 1st-try", "66.67% → 91.67% (+25pp)"]
+              ["Code Pure Forge (n=12)", "8.33% → 25.0% (1/12→3/12)"],
+              ["Code vs Logic コサイン類似度", "-0.0056（人工層分離）"],
+              ["Day 2–3 Logic+Std 誤発火", "48 回 → 0 回"],
+              ["Day 2 OOD 1st-try", "66.67% → 91.67%"]
             ],
             vizTitle: "M4.5 Before → After 実機比較（135.33s / 全9ゲートPASS）",
             bars: [
-              { label: "Code Pure Forge (Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
-              { label: "Day 2 OOD 1st-try (Before → After)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
+              { label: "Code Pure Forge (n=12, Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
+              { label: "Day 2 OOD 1st-try (自己破壊抑制)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
               { label: "Logic 3スイート無劣化維持", val: "97.22%", pct: 97.2, cls: "after" }
             ],
-            demoFile: "demos/M4_5_core_forging_and_gate_demo.html"
+            demos: [
+              { label: "M4.5 比較デモを開く (HTML)", href: "demos/M4_5_core_forging_and_gate_demo.html", primary: true }
+            ]
           }
         ]
       },
@@ -928,84 +1027,87 @@
         navBrand: "Haguruma-chan",
         navQuest: "GPU Quest",
         navSparks: "3 Sparks",
-        navMilestones: "Stage 1 Proof",
-        navKit: "Repro Kit",
-        badgeStage: "Stage 1 (M0–M4.5) Complete",
-        badgeCpu: "CPU-Only · 0.63M Params · No GPU",
+        navMilestones: "Stage 1 Demos",
+        navAudit: "Open Code & Audit",
+        badgeStage: "Stage 1 (M0–M4.9) Audited Close → Stage 2 Unfrozen",
+        badgeCpu: "CPU-Only · 0.63M Params · 1ms Cerebellum",
         badgeLatency: "1-Shot ΔW Forge 0.883 ms",
-        heroTitleHtml: 'A 0.63M CPU-Native AI That <span class="accent-text">Forges Its Own Weights in 0.88 ms</span>',
-        heroSub: "Instead of scaling parameters by brute force, Haguruma-chan uses a tiny shared recurrent core (631k params) that thinks in time, adapts online via surprise-gated Fast Weights, and consolidates discrete gear weights during sleep—100% verified on a single Intel Core i5-10500 CPU.",
-        ctaDemos: "Explore M0–M4.5 Results",
-        ctaSupport: "Get the Repro Kit / Fund Her GPU",
+        heroTitleHtml: 'A 0.63M Dynamic Cerebellum Under LLMs That <span class="accent-text">Forges Its Own Weights in 0.88 ms</span>',
+        heroSub: "Instead of competing with giant language models, Haguruma-chan explores a tiny 631k-param recurrent core that thinks in time, adapts online via surprise-gated Fast Weights, and consolidates discrete gear weights during sleep—moving next to a 60 FPS browser-playable non-verbal physics world (Stage 2).",
+        ctaDemos: "Open M0–M4.5 Live Demos",
+        ctaGitHub: "Browse Code & Results on GitHub",
         ctaRepo: "Copy GitHub Link",
         kpiParams: "Total Params (533k Base + 98k GearSmith)",
-        kpiForge: "1-Shot ΔW Forging Latency on CPU",
-        kpiLogic: "Mutated Logic 3-Suite Pure Forge (Binary Match)",
-        kpiGate: "Day 2–3 Unnecessary W_fast Firings After Gate",
-        questHeading: "Brain Upgrade Quest (GPU Fund Tracker)",
-        questDesc: "100% of proceeds from starter kits and supporter boosts go directly into Haguruma-chan's dedicated GPU hardware bucket.",
-        questLevel: "Current Lv.0: FUJITSU ESPRIMO (Core i5-10500 / CPU-Only)",
-        questAmount: "¥0 / Next Goal Lv.1 (¥20,000 ≈ $135)",
+        kpiForge: "1-Shot Gear Forging Latency (Post-Probe CPU)",
+        kpiSpeed: "All-Task Tick Reduction / Logic Easy-vs-Hard Ratio",
+        kpiOverlap: "Re-Verified Train/Eval Overlap (BLAKE2b)",
+        prevM1: "<strong>M1 Latent Walk</strong>: Thinking ticks T lift OOD boolean logic accuracy",
+        prevM3: "<strong>M3 Fast Weights</strong>: Reshaping logits online while core stays frozen",
+        prevOpen: "Inspect Details & Demo",
+        questHeading: "Brain Upgrade Quest (Lv.1 Unlocked → Aiming for Lv.2 Home Rig)",
+        questDesc: "Research progress is no longer gated by paid sales. Lv.1 (Google AI Pro Colab) is already active; paid products wait until Stage 2's interactive 60 FPS creature and 1ms NPC plugin are ready.",
+        questLevel: "Current Lv.1: Core i5-10500 + Google AI Pro (Colab GPU Unlocked)",
+        questAmount: "¥0 / Next Goal Lv.2 Home GPU Rig (¥100,000)",
         sparksHeading: "3 Casual Sparks That Shaped the Architecture",
-        sparksDesc: "Rather than starting from heavy theory, this project grew from three playful 'wait—what if?' ideas tested against deterministic reality.",
-        msHeading: "Stage 1 Evolution Log (M0 → M4.5 Real-CPU Verified)",
-        msDesc: "Every number below was measured on local CPU (Core i5-10500 / 16GB RAM) with zero train/eval overlap. Switch tabs to inspect each milestone.",
-        kitHeading: "Stage 1 Reproduction & Design Kit (One-Time, Zero Server Burn)",
-        kitDesc: "Core code is open, while pretrained checkpoints, 1-command CPU starter scripts, and full engineering postmortems are bundled for supporters.",
-        boothTitle: "Haguruma-chan Stage 1 Repro & Notes Kit (JP)",
-        boothBoost: "(BOOST Welcome)",
-        boothBtn: "Open BOOTH Store (JP)",
-        gumroadTitle: "Haguruma-chan Stage 1 Repro & Design Kit",
-        gumroadPwyw: "(Pay What You Want)",
-        gumroadBtn: "Open Gumroad Kit (EN)",
-        nextBadge: "NEXT PHASE · Stage 2 (v2)",
-        nextTitle: "Next Up: Non-Verbal 2D Physics Terrarium",
-        nextDesc: "Shipping Stage 1 unfreezes Stage 2: a deterministic 2D physics world with a V-JEPA latent predictor and 4-step Flow action head that adapts online to sudden gravity or friction shifts.",
-        nextStatus: "Unfreezes Upon MON-2 Ship",
+        sparksDesc: "Born from playful engineering hypotheses, then stress-tested against deterministic reality—and honestly audited before moving to Stage 2.",
+        msHeading: "Stage 1 Live Demos & Proof (M0 → M4.5)",
+        msDesc: "All metrics measured locally on an Intel Core i5-10500 (16GB RAM). Switch tabs to open the actual GIFs and self-contained HTML viewers.",
+        auditHeading: "Open Archive & Stage 1 Honest Audit Notes (INV-7)",
+        auditDesc: "Paid starter kits are paused for now. All Stage 1 code, interactive demos, and the exact benchmark caveats found during audit are published openly here.",
+        archivePill: "OPEN ARCHIVE · Paid Kits Paused",
+        archiveTitle: "Stage 1 Open Code & Interactive Demos",
+        archiveBtnRepo: "Open GitHub Repository",
+        archiveBtnDemo: "Open M4.5 HTML Demo",
+        caveatPill: "HONEST AUDIT · Limitations & Caveats Found",
+        caveatTitle: "Important Context Behind Stage 1 Numbers",
+        caveatFooter: "Rather than hiding caveats or spending days re-training synthetic logic puzzles, we document them cleanly and move to non-verbal physics & Diffusion in Stage 2.",
+        nextBadge: "NEXT PHASE · Stage 2 (v2) Unfreezing",
+        nextTitle: "Next Up: 60 FPS Browser-Playable Non-Verbal Physics × Diffusion",
+        nextDesc: "Building M5 shared Python/Canvas physics -> M6 V-JEPA latent predictor + ghostly 'Dream Overlay' -> M7 SyncCTM + 4-step Flow action denoising fan -> M8 Latent Gear Diffusion smith + 8-char shareable gear codes + compositional A+B tests, plus an optional M8.5 ¥3,000 ESP32/Pico desktop critter.",
+        nextStatus: "M5 Unlocks Upon T-M4.9-01 Close",
         footerLeft: "Haguruma-chan Project — Built on CPU, Forged by Time.",
-        toastRepo: "Copied GitHub URL (replace YOUR_HANDLE in CONFIG before deploy)",
-        toastStore: "Replace placeholder store URLs in CONFIG when your listings go live",
+        toastRepo: "Copied GitHub repository URL",
         tiers: [
-          { tag: "Lv.0 (Now)", name: "ESPRIMO CPU Only", goal: "¥0 · Core i5-10500", detail: "Current setup. Full 0.63M training, 0.88ms ΔW forging, and interactive HTML diagnostics run locally without a GPU." },
-          { tag: "Lv.1 (Next)", name: "Cloud GPU Burst", goal: "Target ¥20,000 (~$135)", detail: "Unlocks fast spot-GPU bursts to iterate quickly on Stage 2 (2D physical embodiment)." },
-          { tag: "Lv.2", name: "Local RTX 3060 12GB Rig", goal: "Target ¥100,000 (~$670)", detail: "Dedicated Ubuntu box with a used RTX 3060 12GB for zero-monthly-burn Stage 3 research." },
-          { tag: "Lv.3", name: "16–24GB VRAM Upgrade", goal: "Target ¥280,000 (~$1,850)", detail: "Powers full Weight Diffusion forging and Platonic visual translation sockets in Stage 3." }
+          { tag: "Lv.0 (Unlocked)", name: "ESPRIMO CPU Only", goal: "¥0 · Core i5-10500", unlocked: true, detail: "Local base machine. Handles 0.63M training, 0.88ms forging, and browser-speed inference with zero GPU." },
+          { tag: "Lv.1 (Active · Unlocked)", name: "Google AI Pro / Colab", goal: "Subscribed · ¥0 Extra", unlocked: true, detail: "Pre-unlocked via Google AI Pro Colab GPU bursts for Stage 2 parallel physics, Latent Gear Diffusion, and Stage 3 prototypes." },
+          { tag: "Lv.2 (Next Goal)", name: "Local RTX 3060 12GB Rig", goal: "Target ¥100,000", unlocked: false, detail: "Dedicated Ubuntu box funded later by Stage 2 desktop ALife toys & 1ms adaptive NPC plugins (Q2/Q3) for 24h sleep ecosystems." },
+          { tag: "Lv.3", name: "16–24GB VRAM Upgrade", goal: "Target ¥280,000", unlocked: false, detail: "Supports larger frozen multimodal vision encoders for Platonic relative-representation sockets." }
         ],
         sparks: [
           {
             quote: '"Wait—can we reuse the weight diff (ΔW) from learning?!"',
             arrow: "→ Dual Fast Weights & GearSmith 1-Shot Forging",
-            body: "Keep the base core frozen (SHA-256 verified), adapt online with tiny Fast Weights, then distill those trajectories during sleep so GearSmith forges a fresh ΔW in 0.88 ms."
+            body: "Keep base weights SHA-256 frozen, isolate online adaptation in tiny Fast Weights, and distill overnight so GearSmith forges ternary {-1,0,+1} gear codes in 0.883 ms."
           },
           {
-            quote: '"Do different tasks share a common Platonic subspace?!"',
-            arrow: "→ 16 Discrete Gear Bases {-1, 0, +1} & Orthogonality",
-            body: "Compressing rule adaptations into 16 ternary gear codes cleanly separated Logic vs. Code grid mutations with a -0.0056 cosine similarity—zero interference."
+            quote: '"Do different tasks share a common Platonic space?!"',
+            arrow: "→ 16 Non-Interfering Gears → Stage 3 Relative Representations",
+            body: "Stage 1 verified non-interference (cos = -0.0056) across separated layer heads within one model. Stage 3 (M9) tackles true cross-model translation via anchor similarity kernels."
           },
           {
             quote: '"Don’t make it huge—make it tick like clockwork gears!"',
-            arrow: "→ SyncCTM (Time Scaling + True Early-Exit)",
-            body: "No brute-force parameter scaling. Running more ticks T on the same tiny recurrent core boosts OOD accuracy, while certainty-based early exit yields a 5.06× CPU speedup."
+            arrow: "→ SyncCTM (Time Scaling + Adaptive Halting)",
+            body: "More ticks T lifted OOD sequential boolean logic (1.54× average tick reduction across 8,400 tasks). Stateful Code stalled—motivating our move to continuous non-verbal physics."
           }
         ],
-        boothItems: [
-          "Pretrained checkpoints (SyncCTM + GearSmith M4.5)",
-          "1-command CPU reproduction & custom-rule starter scripts",
-          "M0–M4.5 Engineering Notes & failure/fix logs (JP/EN)",
-          "100% allocated to Haguruma-chan's GPU Quest (Lv.1 ¥20,000)"
+        archiveItems: [
+          "BOOTH / Gumroad paid starter kits are paused; all Stage 1 code and interactive demos remain freely open",
+          "All 7 verified Stage 1 visualizations (PNG / GIF / standalone HTML viewers) are directly playable from this page",
+          "Fixed the SHA-256 vs. BLAKE2b _prompt_hash bug in M3/M4/M4.5 scripts and re-verified 0/112 & 0/210 train overlap",
+          "Monetization shifts to Stage 2+ products (Q2 desktop ALife toy & Q3 1ms adaptive game NPC plugin) once live"
         ],
-        gumroadItems: [
-          "Pretrained checkpoints (SyncCTM 533k + GearSmith 98k)",
-          "CPU-only 1-command reproduction & custom-rule starter code",
-          "M0–M4.5 Engineering Notes & Failure/Fix Postmortems (EN/JP)",
-          "100% of proceeds go to Haguruma-chan's GPU Upgrade Quest"
+        caveatItems: [
+          "Logic 97.22% is a binary NOT-flip: requiring mutated != standard on {T, F} forces output negation, solved by binary_ste with core_norm = 0.0 in the readout head.",
+          "Code SwapTurns 25.0% is small-N (3/12 vs 1/12 before, n=12; Day 1 was 2/12). Code OOD 0% collapse at d>=6 also reflects unseen REPEAT_2/3 opcodes.",
+          "M2 '5.06× speedup' compares short Easy vs. long Hard Logic items (excluding Code), where ~2.08× comes from O(L^2) prompt length; all-8,400 tick reduction is 1.54× (24.0 → 15.565).",
+          "cos = -0.0056 orthogonality is engineered via per-domain L2 penalties inside one model—not yet cross-model Platonic alignment (deferred to Stage 3 M9)."
         ],
         milestones: [
           {
             id: "M0-M1",
             tab: "M0–M1 Think in Time",
             title: "Deterministic GearLang & Recurrent Time Scaling",
-            summary: "Built a 0.0756 ms/q deterministic executor so reality never lies. On OOD depths (d=6..16) where 1-pass models collapse, a 420k recurrent core climbs from 52.9% to 84.0% simply by thinking longer.",
+            summary: "Built a 0.0756 ms/q deterministic executor. Increasing thinking ticks T lifted OOD Logic (d=6..16) from 52.9% to 84.0% at constant params (while Code OOD stalled at ~0%, partly due to unseen REPEAT_2/3 opcodes at d>=6).",
             metrics: [
               ["Executor Latency", "0.0756 ms / q"],
               ["RecurrentCore Params", "419,864"],
@@ -1017,53 +1119,64 @@
               { label: "T = 4 ticks", val: "52.9%", pct: 52.9, cls: "before" },
               { label: "T = 16 ticks", val: "84.0%", pct: 84.0, cls: "after" }
             ],
-            demoFile: "demos/M1_recurrent_time_scaling.html"
+            previewImg: "demos/M1_latent_walk_and_depth_generalization.gif",
+            demos: [
+              { label: "M0 Collapse Curve (PNG)", href: "demos/M0_baseline_collapse_curve.png" },
+              { label: "M1 Depth Curve (PNG)", href: "demos/M1_recurrent_depth_curve.png" },
+              { label: "M1 Latent Walk (GIF)", href: "demos/M1_latent_walk_and_depth_generalization.gif" }
+            ]
           },
           {
             id: "M2",
-            tab: "M2 Sync & Early-Exit",
+            tab: "M2 Sync & Adaptive Halt",
             title: "SyncCTMModel (Neuron Synchronization & Adaptive Halt)",
-            summary: "Added Private NLMs and a 16×16 decaying sync matrix. Easy prompts halt early once certainty crosses tau=0.92 while hard OOD prompts stretch compute—verified on 8,400 zero-overlap tasks.",
+            summary: "Added Private NLMs and a 16×16 decaying sync matrix. Cuts average ticks across all 8,400 tasks by 1.54× (24.0 → 15.565); short Easy vs. long Hard Logic items differ by 5.06× wall-clock (~2.08× from sequence length; Code stays at 24 ticks).",
             metrics: [
               ["Base SyncCTM Params", "533,416"],
-              ["Eval Set (Zero Overlap)", "8,400 tasks"],
-              ["True Early-Exit Speedup", "5.06× on CPU"],
+              ["All-8,400 Tick Reduction", "1.54× (24.0 → 15.565)"],
+              ["Logic Easy vs Hard Batch", "5.06× (incl. seq-len)"],
               ["Certainty Threshold tau", "0.92"]
             ],
-            vizTitle: "Real-CPU Inference Speedup (True Early-Exit)",
+            vizTitle: "M2 Adaptive Compute (All 8,400 vs. Logic Batch)",
             bars: [
-              { label: "Fixed Max-Tick Compute", val: "1.00×", pct: 20, cls: "before" },
-              { label: "Certainty Early-Exit", val: "5.06×", pct: 100, cls: "cyan" }
+              { label: "Fixed 24-Tick Baseline", val: "1.00× (24.0 ticks)", pct: 28, cls: "before" },
+              { label: "All-8,400 Tick Reduction", val: "1.54× (15.565 ticks)", pct: 55, cls: "after" },
+              { label: "Logic Easy-vs-Hard Batch", val: "5.06× (incl. length)", pct: 100, cls: "cyan" }
             ],
-            demoFile: "demos/M2_sync_ctm_demo.html"
+            demos: [
+              { label: "Open Brainwave & Sync Viewer (HTML)", href: "demos/M2_synchrony_brainwave_viewer.html", primary: true }
+            ]
           },
           {
             id: "M3",
             tab: "M3 Surprise & W_fast",
             title: "Dual Fast Weights (Frozen Core + 0.19% Plasticity)",
-            summary: "With base weights cryptographically frozen (SHA-256), just 1,024 Fast Weight params (0.192%) adapt online from surprise signals. Sleep reset restores base logits with bit-exact 0.0 max diff.",
+            summary: "With base weights SHA-256 frozen, 1,024 Fast Weight params (0.192%) adapt online; sleep reset restores logits bit-exactly (0.0 diff). Note: Logic invert_rule_rhs is a binary flip; Code reached 95.83% same-problem retry (0–23% unseen 1st-try).",
             metrics: [
               ["W_fast Parameter Share", "1,024 (0.192%)"],
-              ["Unseen Logic 1st-Try", "96.16%"],
-              ["Mutated Code Retry", "95.83%"],
+              ["Mutated Logic 1st-Try", "96.16% (binary)"],
+              ["Code Same-Item Retry", "95.83% (unseen 0–23%)"],
               ["Sleep Reset Max Diff", "0.0 (Bit-Exact)"]
             ],
             vizTitle: "M3 Online Adaptation (CPU Runtime: 50.13s)",
             bars: [
-              { label: "Unseen Logic 1st-Try", val: "96.16%", pct: 96.2, cls: "after" },
-              { label: "Mutated Code Retry", val: "95.83%", pct: 95.8, cls: "cyan" }
+              { label: "Mutated Logic 1st-Try (Binary)", val: "96.16%", pct: 96.2, cls: "after" },
+              { label: "Mutated Code Retry (Same Item)", val: "95.83%", pct: 95.8, cls: "cyan" }
             ],
-            demoFile: "demos/M3_fast_weights_demo.html"
+            previewImg: "demos/M3_surprise_fast_weights_adaptation.gif",
+            demos: [
+              { label: "Open M3 Adaptation GIF", href: "demos/M3_surprise_fast_weights_adaptation.gif", primary: true }
+            ]
           },
           {
             id: "M4",
             tab: "M4 Sleep & Forging",
             title: "GearSmith Hypernetwork & 3-Day Sleep Evolution",
-            summary: "Daytime W_fast adaptations are distilled overnight into GearSmith. By Day 3, seeing 2 probe errors forges a rule-specific ΔW in 0.908 ms—matching continuous accuracy even with ternary {-1,0,+1} codes.",
+            summary: "Daytime W_fast trajectories distill overnight into GearSmith. Seeing 2 probe errors forges ΔW in 0.908 ms—matching continuous accuracy even with ternary {-1,0,+1} codes on the binary Logic domain.",
             metrics: [
               ["GearSmith Params", "96,700"],
               ["Day 1 → Day 3 Pure Forge", "2.78% → 97.22%"],
-              ["1-Shot Forge Latency", "0.908 ms"],
+              ["1-Shot Forge Latency", "0.908 ms (post-probe)"],
               ["Binary STE Match", "97.22% (No Retrain)"]
             ],
             vizTitle: "Mutated Logic 3-Suite Pure Forge Across 3 Days",
@@ -1072,26 +1185,30 @@
               { label: "Day 2 (After Night 1)", val: "94.45%", pct: 94.5, cls: "cyan" },
               { label: "Day 3 (After Night 2)", val: "97.22%", pct: 97.2, cls: "after" }
             ],
-            demoFile: "demos/M4_day_night_evolution_demo.html"
+            demos: [
+              { label: "Open M4 Sleep Evolution Demo (HTML)", href: "demos/M4_sleep_forging_evolution_demo.html", primary: true }
+            ]
           },
           {
             id: "M4.5",
             tab: "M4.5 Layered Forge & Gate",
             title: "Layered Core Forging (IDEA-06) & Sensory Noise Gate (IDEA-07)",
-            summary: "Split layer heads let Code mutations forge into the recurrent core (core_norm=0.85, Pure Forge 3× to 25.0%, binary match) with -0.0056 cosine vs Logic. Adaptive noise gating cut Day 2–3 unnecessary W_fast updates from 48 to 0.",
+            summary: "Split layer heads pushed Code mutations into the recurrent core (core_norm=0.85; Code Pure Forge Day 3 Before 1/12 → After 3/12 = 25.0%, n=12). Noise gating cut Day 2–3 Logic+Std excess W_fast firings from 48 to 0.",
             metrics: [
-              ["Code Pure Forge (Cont/Bin)", "8.33% → 25.0% (3.0×)"],
-              ["Code vs Logic Cosine", "-0.0056 (Orthogonal)"],
-              ["Day 2–3 Excess W_fast", "48 → 0 (-100%)"],
-              ["Day 2 OOD 1st-Try", "66.67% → 91.67% (+25pp)"]
+              ["Code Pure Forge (n=12)", "8.33% → 25.0% (1/12→3/12)"],
+              ["Code vs Logic Cosine", "-0.0056 (Split-Head L2)"],
+              ["Day 2–3 Logic+Std W_fast", "48 → 0"],
+              ["Day 2 OOD 1st-Try", "66.67% → 91.67%"]
             ],
             vizTitle: "M4.5 Before → After on CPU (135.33s · 9/9 Gates PASS)",
             bars: [
-              { label: "Code Pure Forge (Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
-              { label: "Day 2 OOD 1st-Try (Before → After)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
+              { label: "Code Pure Forge (n=12, Before → After)", val: "8.33% → 25.0%", pct: 25, cls: "cyan" },
+              { label: "Day 2 OOD 1st-Try (No Self-Harm)", val: "66.67% → 91.67%", pct: 91.7, cls: "after" },
               { label: "M4 Logic 3-Suite Preserved", val: "97.22%", pct: 97.2, cls: "after" }
             ],
-            demoFile: "demos/M4_5_core_forging_and_gate_demo.html"
+            demos: [
+              { label: "Open M4.5 Comparison Demo (HTML)", href: "demos/M4_5_core_forging_and_gate_demo.html", primary: true }
+            ]
           }
         ]
       }
@@ -1099,7 +1216,7 @@
 
     let state = {
       lang: "ja",
-      tierIdx: 0,
+      tierIdx: 1,
       msIdx: 4
     };
 
@@ -1139,20 +1256,20 @@
 
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
-        if (t[key]) el.textContent = t[key];
+        if (t[key]) el.innerHTML = t[key];
       });
 
       document.getElementById("btnJa").classList.toggle("active", state.lang === "ja");
       document.getElementById("btnEn").classList.toggle("active", state.lang === "en");
 
-      const pct = Math.max(4, Math.min(100, (CONFIG.fundJpy / CONFIG.targetLv1Jpy) * 100));
+      const pct = Math.max(4, Math.min(100, (CONFIG.fundJpy / CONFIG.targetLv2Jpy) * 100));
       document.getElementById("questProgressFill").style.width = pct + "%";
 
       // Render Tiers
       const tierGrid = document.getElementById("tierGrid");
       tierGrid.innerHTML = t.tiers.map((tier, i) => `
         <button type="button" class="tier-btn ${i === state.tierIdx ? "active" : ""}" data-tier="${i}">
-          <div class="tier-tag">${tier.tag}</div>
+          <div class="tier-tag ${tier.unlocked ? "unlocked" : ""}">${tier.tag}</div>
           <div class="tier-name">${tier.name}</div>
           <div class="tier-goal">${tier.goal}</div>
         </button>
@@ -1178,6 +1295,13 @@
       `).join("");
 
       const m = t.milestones[state.msIdx];
+      const previewHtml = m.previewImg
+        ? `<img class="viz-preview" src="${m.previewImg}" alt="${m.title}" />`
+        : "";
+      const demosHtml = (m.demos || []).map((d) => `
+        <a class="btn btn-sm ${d.primary ? "btn-cyan" : "btn-secondary"}" href="${d.href}" target="_blank" rel="noopener noreferrer">${d.label}</a>
+      `).join("");
+
       document.getElementById("msStage").innerHTML = `
         <div>
           <div class="ms-title">${m.title}</div>
@@ -1194,13 +1318,14 @@
               <div class="bar-track"><div class="bar-fill ${b.cls}" style="width:${b.pct}%"></div></div>
             </div>
           `).join("")}
-          <div class="demo-path">GitHub Pages Demo Slot: ${m.demoFile}</div>
+          ${previewHtml}
+          <div class="demo-actions">${demosHtml}</div>
         </div>
       `;
 
-      // Render Shop Lists
-      document.getElementById("boothList").innerHTML = t.boothItems.map((x) => `<li>${x}</li>`).join("");
-      document.getElementById("gumroadList").innerHTML = t.gumroadItems.map((x) => `<li>${x}</li>`).join("");
+      // Render Archive & Caveats
+      document.getElementById("archiveList").innerHTML = t.archiveItems.map((x) => `<li>${x}</li>`).join("");
+      document.getElementById("caveatList").innerHTML = t.caveatItems.map((x) => `<li>${x}</li>`).join("");
     }
 
     document.getElementById("btnJa").addEventListener("click", () => { state.lang = "ja"; render(); });
@@ -1220,24 +1345,15 @@
       render();
     });
 
+    document.querySelectorAll("[data-jump-ms]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.msIdx = Number(el.getAttribute("data-jump-ms"));
+        render();
+      });
+    });
+
     document.getElementById("btnCopyRepo").addEventListener("click", () => {
       copyText(CONFIG.githubUrl, I18N[state.lang].toastRepo);
-    });
-
-    document.getElementById("btnBooth").addEventListener("click", () => {
-      if (CONFIG.boothUrl.includes("YOUR_SHOP")) {
-        showToast(I18N[state.lang].toastStore);
-      } else {
-        window.open(CONFIG.boothUrl, "_blank", "noopener,noreferrer");
-      }
-    });
-
-    document.getElementById("btnGumroad").addEventListener("click", () => {
-      if (CONFIG.gumroadUrl.includes("YOUR_HANDLE")) {
-        showToast(I18N[state.lang].toastStore);
-      } else {
-        window.open(CONFIG.gumroadUrl, "_blank", "noopener,noreferrer");
-      }
     });
 
     render();

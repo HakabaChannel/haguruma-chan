@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -62,6 +61,7 @@ from haguruma.env.gearlang import (
     STANDARD_RULES,
     TOKENIZER,
     VOCAB_SHA256,
+    episode_canonical_hash,
 )
 from haguruma.env.generator import GeneratedSample, generate_dataset
 from haguruma.models.fast_weights import (
@@ -74,22 +74,30 @@ from haguruma.models.fast_weights import (
 from haguruma.models.sync_ctm import SyncCTMModel
 
 
-def _prompt_hash(prompt_ids: Sequence[int]) -> str:
-    payload = ",".join(str(int(v)) for v in prompt_ids).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+def _sample_canonical_hash(sample: GeneratedSample) -> str:
+    """Return the canonical 24-char BLAKE2b hash matching train_sync_ctm.py."""
+    return episode_canonical_hash(sample.episode)
 
 
 def _load_train_hashes(path: Path) -> set[str]:
     if not path.exists():
         return set()
     data = json.loads(path.read_text(encoding="utf-8"))
+    raw_hashes: list[str] = []
     if isinstance(data, list):
-        return {str(x) for x in data}
-    if isinstance(data, dict):
+        raw_hashes = [str(x) for x in data]
+    elif isinstance(data, dict):
         for key in ("prompt_hashes", "hashes", "train_hashes"):
             if key in data and isinstance(data[key], list):
-                return {str(x) for x in data[key]}
-    return set()
+                raw_hashes = [str(x) for x in data[key]]
+                break
+    hashes = set(raw_hashes)
+    if any(len(h) != 24 for h in hashes):
+        bad = next(h for h in hashes if len(h) != 24)
+        raise ValueError(
+            f"Expected 24-char BLAKE2b canonical hashes in {path}, got length {len(bad)} ({bad!r})"
+        )
+    return hashes
 
 
 def _eval_fixed_model(
@@ -718,7 +726,7 @@ def main() -> int:
         )
         for s in samples:
             total_eval_samples += 1
-            if _prompt_hash(s.encoded.prompt_ids) in train_hashes:
+            if _sample_canonical_hash(s) in train_hashes:
                 overlap_count += 1
 
         base_m = _eval_fixed_model(model, samples, ex, rules=rules)
