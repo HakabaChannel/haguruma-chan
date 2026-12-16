@@ -925,6 +925,7 @@ def export_onnx(model: LatentWorldModel, path: str | Path, strict: bool = False)
                 "obs_now": {0: "batch"},
             },
             opset_version=17,
+            dynamo=False,
         )
     except Exception as exc:
         status = {

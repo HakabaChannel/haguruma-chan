@@ -677,8 +677,9 @@
         巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。
       </p>
       <div class="cta-row">
-        <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="ctaM5Live">⚙ M5 60FPS物理テラリウムで遊ぶ (LIVE)</a>
-        <a href="#milestones" class="btn btn-cyan" data-i18n="ctaDemos">Stage 1 実機デモを開く</a>
+        <a href="demos/M7_diffusion_action_live.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="ctaM7Live">🌊 M7 デノイズの扇・脳波LIVEで遊ぶ (60FPS)</a>
+        <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-cyan" data-i18n="ctaM5Live">⚙ M5 60FPS物理テラリウムで遊ぶ (LIVE)</a>
+        <a href="#milestones" class="btn btn-secondary" data-i18n="ctaDemos">Stage 1 実機デモを開く</a>
         <a href="https://github.com/HakabaChannel/haguruma-chan" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="ctaGitHub">GitHub でコード・結果を見る</a>
         <button type="button" class="btn btn-secondary" id="btnCopyRepo" data-i18n="ctaRepo">GitHub リンクをコピー</button>
       </div>
@@ -807,6 +808,23 @@
 
     <!-- Stage 2 Live Sandboxes & Next Phase -->
     <section id="next">
+      <div class="teaser" style="margin-bottom:16px;border-style:solid;border-color:rgba(167, 139, 250, 0.62);background:linear-gradient(135deg, rgba(167, 139, 250, 0.14), rgba(18, 26, 43, 0.96) 50%, rgba(56, 189, 248, 0.10));">
+        <div style="max-width:720px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="pill" style="border-color:rgba(167,139,250,0.55);background:rgba(167,139,250,0.16);color:#ddd6fe;" data-i18n="m7Badge">STAGE 2 (v2) · M7 LIVE PLAYABLE</span>
+            <span class="pill brass" data-i18n="m7MetricBadge">87.4k Params · 1.50 ms/step · Fork 95% vs MSE 50%</span>
+          </div>
+          <h2 style="font-size:1.28rem;margin-bottom:6px;" data-i18n="m7Title">M7 ライブ公開：SyncCTM × 4ステップFlow行動ヘッド「デノイズの扇」</h2>
+          <p class="section-desc" data-i18n="m7Desc">
+            不安定局面でSyncCTMの思考ティックTが自動伸長（4.13→5.52, 1.34×）し、M6潜在ロールアウトMPCの信用割り当てでノイズ候補軌道が4ステップで壁回避ルートへ結晶化する「デノイズの扇」を60FPSで実演。壁設置・氷ペイント・突発ショックに即応し、二択フォーク95%突破（単峰MSE 50%）を純粋JS推論で動かせます。
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+          <a href="demos/M7_diffusion_action_live.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="m7OpenBtn">🌊 M7 デノイズの扇を開く (60FPS)</a>
+          <span class="pill emerald" data-i18n="m7Status">M7 完了 → M8 (W_fast × 鍛冶屋 × すれちがい進化) 解凍</span>
+        </div>
+      </div>
+
       <div class="teaser" style="margin-bottom:16px;border-style:solid;border-color:rgba(56, 189, 248, 0.55);background:linear-gradient(135deg, rgba(56, 189, 248, 0.10), rgba(18, 26, 43, 0.96) 50%, rgba(244, 63, 94, 0.08));">
         <div style="max-width:720px;">
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -820,7 +838,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
           <a href="demos/M6_dream_overlay_viewer.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="m6OpenBtn">👁 M6 夢オーバーレイを開く (60FPS)</a>
-          <span class="pill emerald" data-i18n="m6Status">M6 完了 → M7 (Flow行動 ＆ デノイズの扇) 解凍</span>
+          <span class="pill emerald" data-i18n="m6Status">M6 完了（M7 Flow行動・M8 適応基盤）</span>
         </div>
       </div>
 
@@ -869,6 +887,7 @@
         badgeLatency: "1発ΔW鋳造 0.883 ms",
         heroTitleHtml: 'LLMの下に潜る、<br /><span class="accent-text">0.88msで自分の重みを鍛造する</span>極小の動的適応小脳 <span style="white-space:nowrap;">「歯車ちゃん」</span>',
         heroSub: "巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。",
+        ctaM7Live: "🌊 M7 デノイズの扇・脳波LIVEで遊ぶ (60FPS)",
         ctaM5Live: "⚙ M5 60FPS物理テラリウムで遊ぶ (LIVE)",
         ctaDemos: "Stage 1 実機デモを開く",
         ctaGitHub: "GitHub でコード・結果を見る",
@@ -897,12 +916,18 @@
         caveatPill: "HONEST AUDIT · 自己検証で見つかった制約",
         caveatTitle: "Stage 1 の数字を読むときの重要注記",
         caveatFooter: "※これらを隠さず記録した上で、再学習に日数を溶かさず本来の目的である非言語・物理世界（Stage 2）へ進みます。",
+        m7Badge: "STAGE 2 (v2) · M7 LIVE PLAYABLE",
+        m7MetricBadge: "87.4k Params · 1.50 ms/step · Fork 95% vs MSE 50%",
+        m7Title: "M7 ライブ公開：SyncCTM × 4ステップFlow行動ヘッド「デノイズの扇」",
+        m7Desc: "不安定局面でSyncCTMの思考ティックTが自動伸長（4.13→5.52, 1.34×）し、M6潜在ロールアウトMPCの信用割り当てでノイズ候補軌道が4ステップで壁回避ルートへ結晶化する「デノイズの扇」を60FPSで実演。壁設置・氷ペイント・突発ショックに即応し、二択フォーク95%突破（単峰MSE 50%）を純粋JS推論で動かせます。",
+        m7OpenBtn: "🌊 M7 デノイズの扇を開く (60FPS)",
+        m7Status: "M7 完了 → M8 (W_fast × 鍛冶屋 × すれちがい進化) 解凍",
         m6Badge: "STAGE 2 (v2) · M6 LIVE PLAYABLE",
         m6MetricBadge: "46.5k Params · 0.56–0.75 ms/step · Python ↔ JS 差 <= 1.6e-6",
         m6Title: "M6 ライブ公開：V-JEPA 潜在世界予測 ＆ ブラウザ60FPS「夢オーバーレイ」",
         m6Desc: "ピクセル動画生成なしで、EMAターゲット＋VICReg崩壊防止により 26ch 目標非依存の物理潜在状態を予測。通常歩行時はシアン色の『脳内予測ゴースト』が身体に重なり、氷床ペイント・低/重重力・片脚弱体・アクチュエータ反転の瞬間には赤い驚きスパイク（>=3σ）とズレがリアルタイムで視認できます（学習/評価遷移重複 0/0・標準誤警報率 0.93%–1.00%）。",
         m6OpenBtn: "👁 M6 夢オーバーレイを開く (60FPS)",
-        m6Status: "M6 完了 → M7 (Flow行動 ＆ デノイズの扇) 解凍",
+        m6Status: "M6 完了（M7 Flow行動・M8 適応基盤）",
         nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
         m5ParityBadge: "Python ↔ JS 1,000step差 0.000e+00 · 8,500–13,500 steps/s",
         nextTitle: "M5 ライブ公開：ブラウザ60FPSで触れる 2D物理テラリウム（phys_world_v0.2）",
@@ -1067,6 +1092,7 @@
         badgeLatency: "1-Shot ΔW Forge 0.883 ms",
         heroTitleHtml: 'A 0.63M Dynamic Cerebellum Under LLMs That <span class="accent-text">Forges Its Own Weights in 0.88 ms</span>',
         heroSub: "Instead of competing with giant language models, Haguruma-chan explores a tiny 631k-param recurrent core that thinks in time, adapts online via surprise-gated Fast Weights, and consolidates discrete gear weights during sleep—moving next to a 60 FPS browser-playable non-verbal physics world (Stage 2).",
+        ctaM7Live: "🌊 Play M7 Denoising Fan & Brainwave LIVE (60 FPS)",
         ctaM5Live: "⚙ Play M5 60 FPS Physics Terrarium (LIVE)",
         ctaDemos: "Open Stage 1 Live Demos",
         ctaGitHub: "Browse Code & Results on GitHub",
@@ -1095,12 +1121,18 @@
         caveatPill: "HONEST AUDIT · Limitations & Caveats Found",
         caveatTitle: "Important Context Behind Stage 1 Numbers",
         caveatFooter: "Rather than hiding caveats or spending days re-training synthetic logic puzzles, we document them cleanly and move to non-verbal physics & Diffusion in Stage 2.",
+        m7Badge: "STAGE 2 (v2) · M7 LIVE PLAYABLE",
+        m7MetricBadge: "87.4k Params · 1.50 ms/step · Fork 95% vs MSE 50%",
+        m7Title: "M7 Live Now: SyncCTM × 4-Step Flow Action Head & Denoising Fan",
+        m7Desc: "Watch SyncCTM automatically stretch thinking ticks under instability (4.13→5.52, 1.34×) while M6 latent-rollout MPC crystallizes noisy candidate trajectories in 4 Flow steps into wall-avoiding paths at 60 FPS. Place walls, paint ice, inject shocks, and compare 95% multimodal fork escape vs 50% unimodal MSE live in pure Vanilla JS.",
+        m7OpenBtn: "🌊 Launch M7 Denoising Fan (60 FPS)",
+        m7Status: "M7 Done → M8 (W_fast × Gear Forging × StreetPass) Unfrozen",
         m6Badge: "STAGE 2 (v2) · M6 LIVE PLAYABLE",
         m6MetricBadge: "46.5k Params · 0.56–0.75 ms/step · Python ↔ JS diff <= 1.6e-6",
         m6Title: "M6 Live Now: V-JEPA Latent World Prediction & 60 FPS Dream Overlay",
         m6Desc: "Zero pixel-video synthesis: EMA target + VICReg collapse prevention predicts 26ch goal-agnostic physical states. Watch the cyan predicted-pose ghost lock onto the body during normal gait, then rip apart with red >=3σ surprise spikes when you paint ice, flip gravity, weaken joints, or swap actuators (0/0 held-out leakage, 0.93%–1.00% FPR).",
         m6OpenBtn: "👁 Launch M6 Dream Overlay (60 FPS)",
-        m6Status: "M6 Done → M7 (Flow Action & Denoising Fan) Unfrozen",
+        m6Status: "M6 Done (Feeds M7 Flow Action & M8 Adaptation)",
         nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
         m5ParityBadge: "Python ↔ JS 1,000-step diff 0.000e+00 · 8,500–13,500 steps/s",
         nextTitle: "M5 Live Now: 60 FPS Browser-Playable 2D Physics Terrarium (phys_world_v0.2)",
