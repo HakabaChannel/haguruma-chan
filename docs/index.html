@@ -677,8 +677,9 @@
         巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。
       </p>
       <div class="cta-row">
-        <a href="#milestones" class="btn btn-primary" data-i18n="ctaDemos">M0〜M4.5 の実機デモを開く</a>
-        <a href="https://github.com/HakabaChannel/haguruma-chan" target="_blank" rel="noopener noreferrer" class="btn btn-cyan" data-i18n="ctaGitHub">GitHub でコード・結果を見る</a>
+        <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="ctaM5Live">⚙ M5 60FPS物理テラリウムで遊ぶ (LIVE)</a>
+        <a href="#milestones" class="btn btn-cyan" data-i18n="ctaDemos">Stage 1 実機デモを開く</a>
+        <a href="https://github.com/HakabaChannel/haguruma-chan" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="ctaGitHub">GitHub でコード・結果を見る</a>
         <button type="button" class="btn btn-secondary" id="btnCopyRepo" data-i18n="ctaRepo">GitHub リンクをコピー</button>
       </div>
 
@@ -804,17 +805,23 @@
       </div>
     </section>
 
-    <!-- Stage 2 Teaser -->
+    <!-- Stage 2 Live Sandbox & Next Phase -->
     <section id="next">
-      <div class="teaser">
+      <div class="teaser" style="border-style:solid;border-color:rgba(52, 211, 153, 0.48);background:linear-gradient(135deg, rgba(52, 211, 153, 0.08), rgba(18, 26, 43, 0.96) 50%, rgba(245, 158, 11, 0.08));">
         <div style="max-width:720px;">
-          <span class="pill emerald" style="margin-bottom:8px;" data-i18n="nextBadge">NEXT PHASE · Stage 2 (v2) 解凍開始</span>
-          <h2 style="font-size:1.25rem;margin-bottom:6px;" data-i18n="nextTitle">次は「ブラウザ60FPSで触れる非言語2D物理 × Diffusion」へ</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="pill emerald" data-i18n="nextBadge">STAGE 2 (v2) · M5 LIVE PLAYABLE</span>
+            <span class="pill brass" data-i18n="m5ParityBadge">Python ↔ JS 1,000step差 0.000e+00 · 8,500–13,500 steps/s</span>
+          </div>
+          <h2 style="font-size:1.28rem;margin-bottom:6px;" data-i18n="nextTitle">M5 ライブ公開：ブラウザ60FPSで触れる 2D物理テラリウム（phys_world_v0.2）</h2>
           <p class="section-desc" data-i18n="nextDesc">
-            M5の共通2D物理から M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）、M7（4ステップFlow行動「デノイズの扇」）、M8（Latent Gear Diffusion鍛冶屋＋8文字ギアコード交換＋複合変異A+B）へと一直線に進み、並列で¥3,000実機クローラー（M8.5）にも挑戦します。
+            歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。次は M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）へ進みます。
           </p>
         </div>
-        <span class="pill cyan" data-i18n="nextStatus">T-M4.9-01 完了で M5 即開始</span>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+          <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="m5OpenBtn">⚙ M5 ライブサンドボックスを開く (60FPS)</a>
+          <span class="pill cyan" data-i18n="nextStatus">M5 完了 → M6 (V-JEPA 夢オーバーレイ) 解凍</span>
+        </div>
       </div>
     </section>
 
@@ -845,7 +852,8 @@
         badgeLatency: "1発ΔW鋳造 0.883 ms",
         heroTitleHtml: 'LLMの下に潜る、<br /><span class="accent-text">0.88msで自分の重みを鍛造する</span>極小の動的適応小脳 <span style="white-space:nowrap;">「歯車ちゃん」</span>',
         heroSub: "巨大な言語モデルと競争するのではなく、わずか63万パラメータの共有反復コアが「時間で考え」「驚きで瞬間適応し」「眠って離散ギア（ΔW）を鋳造する」実験プロジェクト。Stage 1 を Core i5-10500 単体で完走・監査し、次はブラウザ60FPSで触れる非言語物理世界（Stage 2）へ進みます。",
-        ctaDemos: "M0〜M4.5 の実機デモを開く",
+        ctaM5Live: "⚙ M5 60FPS物理テラリウムで遊ぶ (LIVE)",
+        ctaDemos: "Stage 1 実機デモを開く",
         ctaGitHub: "GitHub でコード・結果を見る",
         ctaRepo: "GitHub リンクをコピー",
         kpiParams: "総パラメータ数（Base 533k + 鍛冶屋 98k）",
@@ -872,10 +880,12 @@
         caveatPill: "HONEST AUDIT · 自己検証で見つかった制約",
         caveatTitle: "Stage 1 の数字を読むときの重要注記",
         caveatFooter: "※これらを隠さず記録した上で、再学習に日数を溶かさず本来の目的である非言語・物理世界（Stage 2）へ進みます。",
-        nextBadge: "NEXT PHASE · Stage 2 (v2) 解凍開始",
-        nextTitle: "次は「ブラウザ60FPSで触れる非言語2D物理 × Diffusion」へ",
-        nextDesc: "M5の共通2D物理から M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）、M7（4ステップFlow行動「デノイズの扇」）、M8（Latent Gear Diffusion鍛冶屋＋8文字ギアコード交換＋複合変異A+B）へと一直線に進み、並列で¥3,000実機クローラー（M8.5）にも挑戦します。",
-        nextStatus: "T-M4.9-01 完了で M5 即開始",
+        nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
+        m5ParityBadge: "Python ↔ JS 1,000step差 0.000e+00 · 8,500–13,500 steps/s",
+        nextTitle: "M5 ライブ公開：ブラウザ60FPSで触れる 2D物理テラリウム（phys_world_v0.2）",
+        nextDesc: "歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。次は M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）へ進みます。",
+        m5OpenBtn: "⚙ M5 ライブサンドボックスを開く (60FPS)",
+        nextStatus: "M5 完了 → M6 (V-JEPA 夢オーバーレイ) 解凍",
         footerLeft: "歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.",
         toastRepo: "GitHub リポジトリの URL をコピーしました",
         tiers: [
@@ -1034,7 +1044,8 @@
         badgeLatency: "1-Shot ΔW Forge 0.883 ms",
         heroTitleHtml: 'A 0.63M Dynamic Cerebellum Under LLMs That <span class="accent-text">Forges Its Own Weights in 0.88 ms</span>',
         heroSub: "Instead of competing with giant language models, Haguruma-chan explores a tiny 631k-param recurrent core that thinks in time, adapts online via surprise-gated Fast Weights, and consolidates discrete gear weights during sleep—moving next to a 60 FPS browser-playable non-verbal physics world (Stage 2).",
-        ctaDemos: "Open M0–M4.5 Live Demos",
+        ctaM5Live: "⚙ Play M5 60 FPS Physics Terrarium (LIVE)",
+        ctaDemos: "Open Stage 1 Live Demos",
         ctaGitHub: "Browse Code & Results on GitHub",
         ctaRepo: "Copy GitHub Link",
         kpiParams: "Total Params (533k Base + 98k GearSmith)",
@@ -1061,10 +1072,12 @@
         caveatPill: "HONEST AUDIT · Limitations & Caveats Found",
         caveatTitle: "Important Context Behind Stage 1 Numbers",
         caveatFooter: "Rather than hiding caveats or spending days re-training synthetic logic puzzles, we document them cleanly and move to non-verbal physics & Diffusion in Stage 2.",
-        nextBadge: "NEXT PHASE · Stage 2 (v2) Unfreezing",
-        nextTitle: "Next Up: 60 FPS Browser-Playable Non-Verbal Physics × Diffusion",
-        nextDesc: "Building M5 shared Python/Canvas physics -> M6 V-JEPA latent predictor + ghostly 'Dream Overlay' -> M7 SyncCTM + 4-step Flow action denoising fan -> M8 Latent Gear Diffusion smith + 8-char shareable gear codes + compositional A+B tests, plus an optional M8.5 ¥3,000 ESP32/Pico desktop critter.",
-        nextStatus: "M5 Unlocks Upon T-M4.9-01 Close",
+        nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
+        m5ParityBadge: "Python ↔ JS 1,000-step diff 0.000e+00 · 8,500–13,500 steps/s",
+        nextTitle: "M5 Live Now: 60 FPS Browser-Playable 2D Physics Terrarium (phys_world_v0.2)",
+        nextDesc: "4-DOF gear-core 2-leg crawler running bit-exact physics across Python and Vanilla JS from one shared spec. Paint ice cells, place walls, drag food, trigger mid-episode shocks, and stack A+B compound mutations live with the built-in CPG/PD walker. Next up: M6 (V-JEPA latent predictor & Dream Overlay).",
+        m5OpenBtn: "⚙ Launch M5 Live Sandbox (60 FPS)",
+        nextStatus: "M5 Done → M6 (V-JEPA Dream Overlay) Unfrozen",
         footerLeft: "Haguruma-chan Project — Built on CPU, Forged by Time.",
         toastRepo: "Copied GitHub repository URL",
         tiers: [

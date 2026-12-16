@@ -1,0 +1,167 @@
+{
+  "schema_version": "phys_world_v0.2",
+  "world": {
+    "dt": 0.016666666666666666,
+    "substeps": 4,
+    "solver_iters": 6,
+    "gravity": 9.81,
+    "mu_standard": 0.85,
+    "mu_ice": 0.06,
+    "restitution": 0.05,
+    "restitution_vel_thresh": 0.8,
+    "baumgarte": 0.25,
+    "max_baumgarte_vel": 3.0,
+    "slop": 0.002,
+    "min_x": -4.0,
+    "max_x": 60.0,
+    "cell_size": 0.5,
+    "num_cells": 128,
+    "food_radius": 0.45,
+    "food_default_x": 4.0,
+    "food_default_y": 0.82,
+    "course_carrot_dx": 4.0
+  },
+  "body": {
+    "torso_hx": 0.44,
+    "torso_hy": 0.15,
+    "torso_corner_r": 0.06,
+    "gear_radius": 0.12,
+    "hip_front": [0.34, -0.10],
+    "hip_rear": [-0.34, -0.10],
+    "L1": 0.28,
+    "L2": 0.26,
+    "foot_r": 0.06,
+    "knee_r": 0.045,
+    "mass_total": 3.0,
+    "I_torso": 0.65,
+    "I_hip": 0.08,
+    "I_knee": 0.04,
+    "m_thigh": 0.18,
+    "m_shin": 0.14,
+    "linear_damping": 0.12,
+    "angular_damping": 0.65,
+    "joint_damping": 0.25,
+    "init_x": 0.0,
+    "init_y": 0.697,
+    "init_theta": 0.0,
+    "init_q": [0.18, -0.22, -0.18, 0.22]
+  },
+  "joints": {
+    "names": ["front_hip", "front_knee", "rear_hip", "rear_knee"],
+    "q_min": [-1.05, -1.45, -1.05, -1.45],
+    "q_max": [1.05, 1.45, 1.05, 1.45],
+    "kp": [55.0, 45.0, 55.0, 45.0],
+    "kd": [3.2, 2.6, 3.2, 2.6],
+    "tau_max": [22.0, 18.0, 22.0, 18.0]
+  },
+  "obs_spec": {
+    "dim": 28,
+    "action_dim": 4,
+    "terrain_scan_offsets": [-0.5, 0.0, 0.5, 1.0, 1.5, 2.2],
+    "channels": [
+      "torso_y",
+      "torso_vx",
+      "torso_vy",
+      "sin_theta",
+      "cos_theta",
+      "omega",
+      "imu_ax",
+      "imu_ay",
+      "q_front_hip_norm",
+      "q_front_knee_norm",
+      "q_rear_hip_norm",
+      "q_rear_knee_norm",
+      "qd_front_hip_scaled",
+      "qd_front_knee_scaled",
+      "qd_rear_hip_scaled",
+      "qd_rear_knee_scaled",
+      "front_foot_contact",
+      "rear_foot_contact",
+      "front_foot_slip",
+      "rear_foot_slip",
+      "rel_food_x",
+      "rel_food_y",
+      "scan_m0_5",
+      "scan_0_0",
+      "scan_p0_5",
+      "scan_p1_0",
+      "scan_p1_5",
+      "scan_p2_2"
+    ]
+  },
+  "mutations": {
+    "standard": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "ice_floor": {
+      "gravity_scale": 1.0,
+      "global_ice": true,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "low_gravity": {
+      "gravity_scale": 0.45,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "heavy_gravity": {
+      "gravity_scale": 1.85,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "limb_weakened": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 0.25,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "actuator_swap": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": true
+    }
+  },
+  "cpg": {
+    "freq_hz": 2.5,
+    "phase_offset_pi": 0.6,
+    "hip_amp": 0.24,
+    "hip_bias": 0.16,
+    "knee_stance": 0.18,
+    "knee_lift": 0.28,
+    "swing_thresh": 0.48,
+    "pitch_kp": 0.85,
+    "pitch_kd": 0.18,
+    "pitch_knee_gain": 0.55
+  },
+  "course_obstacles": [
+    {"x": 2.6, "y": 0.0, "w": 1.4, "h": 0.045},
+    {"x": 6.0, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 9.6, "y": 0.0, "w": 1.4, "h": 0.050},
+    {"x": 12.8, "y": 0.0, "w": 1.8, "h": 0.060},
+    {"x": 16.8, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 20.6, "y": 0.0, "w": 1.5, "h": 0.060},
+    {"x": 24.5, "y": 0.0, "w": 1.8, "h": 0.050},
+    {"x": 29.0, "y": 0.0, "w": 1.6, "h": 0.065},
+    {"x": 34.0, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 39.0, "y": 0.0, "w": 1.5, "h": 0.060},
+    {"x": 44.5, "y": 0.0, "w": 1.8, "h": 0.055}
+  ],
+  "food_spawn_bounds": {
+    "min_x": -1.5,
+    "max_x": 12.0,
+    "min_y": 0.62,
+    "max_y": 1.18
+  }
+}

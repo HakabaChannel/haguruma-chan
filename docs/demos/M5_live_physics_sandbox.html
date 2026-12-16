@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M5 歯車ちゃん 60FPS 2D物理テラリウム (phys_world_v0.2)</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182338;
+      --border: #253452;
+      --text: #eef3ff;
+      --muted: #9db0d1;
+      --brass: #f59e0b;
+      --brass-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background:
+        radial-gradient(900px 420px at 14% -8%, rgba(245, 158, 11, 0.12), transparent 60%),
+        radial-gradient(850px 420px at 90% 4%, rgba(56, 189, 248, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 16, 27, 0.86);
+      border-bottom: 1px solid rgba(37, 52, 82, 0.75);
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .brand-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brass-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--brass);
+      font-size: 1.05rem;
+    }
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill.brass { border-color: rgba(245, 158, 11, 0.45); background: var(--brass-soft); color: #fcd34d; }
+    .pill.cyan { border-color: rgba(56, 189, 248, 0.45); background: var(--cyan-soft); color: #7dd3fc; }
+    .pill.emerald { border-color: rgba(52, 211, 153, 0.45); background: var(--emerald-soft); color: #6ee7b7; }
+    .pill.rose { border-color: rgba(251, 113, 133, 0.45); background: var(--rose-soft); color: #fda4af; }
+
+    .wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 16px 18px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .wrap { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      body { overflow-x: hidden; }
+      .header-inner { padding: 8px 12px; gap: 6px; }
+      .brand { font-size: 0.9rem; flex-wrap: wrap; gap: 6px; }
+      .wrap { padding: 10px 10px 28px; gap: 12px; }
+      .stage-card, .card { padding: 10px; }
+      .canvas-shell { min-height: 220px; aspect-ratio: 4 / 3; }
+      .canvas-hint { font-size: 0.68rem; left: 6px; right: 6px; bottom: 6px; padding: 4px 8px; }
+      .hud-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .hud-box { padding: 6px 8px; }
+      .hud-val { font-size: 0.85rem; }
+      .spark-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 0.68rem; }
+      .spark-head span { max-width: 100%; overflow-wrap: anywhere; }
+      .shock-log { overflow-wrap: anywhere; }
+      .btn { padding: 6px 9px; font-size: 0.76rem; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-width: 0;
+    }
+    .stage-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: #476294; filter: brightness(1.08); }
+    .btn.active {
+      background: var(--brass);
+      border-color: var(--brass);
+      color: #0b101b;
+    }
+    .btn.active-cyan {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .btn.active-rose {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+    .btn.active-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; border-radius: 7px; }
+
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 340px;
+      background: #080d17;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas#simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .canvas-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(11, 16, 27, 0.78);
+      border: 1px solid rgba(37, 52, 82, 0.9);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .hud-box {
+      background: rgba(11, 16, 27, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .hud-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .hud-val {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .hud-val.brass { color: #fbbf24; }
+    .hud-val.cyan { color: #38bdf8; }
+    .hud-val.emerald { color: #34d399; }
+    .hud-val.rose { color: #fb7185; }
+
+    .spark-wrap {
+      background: rgba(11, 16, 27, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .spark-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    canvas#sparkCanvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .sec-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fcd34d;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+    .toggle-row select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+    }
+    .hidden-pre {
+      display: none;
+    }
+    .shock-log {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: var(--muted);
+      background: rgba(11, 16, 27, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      min-height: 36px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⚙</span>
+        <span>歯車ちゃん M5 2D物理テラリウム</span>
+        <span class="pill brass">phys_world_v0.2</span>
+        <span class="pill cyan">4-DOF 2脚クローラー</span>
+      </div>
+      <div class="badge-group">
+        <span class="pill emerald" id="activeMutPill">MUTATION: standard</span>
+        <a href="../index.html" class="btn btn-sm">← Showcase へ戻る</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Left: Interactive Canvas + Telemetry -->
+    <section class="card stage-card">
+      <div class="toolbar">
+        <div class="tool-group" role="group" aria-label="Mouse Intervention Tools">
+          <button type="button" class="btn active" data-tool="ice" title="左ドラッグで氷床ペイント / Shiftまたは右クリックで消去">🧊 氷床ペイント</button>
+          <button type="button" class="btn" data-tool="wall" title="左クリックで壁ブロック設置 / 右クリックで削除">🧱 壁ブロック設置</button>
+          <button type="button" class="btn" data-tool="food" title="クリック/ドラッグで餌(目標点)を移動">🍓 餌を移動</button>
+          <button type="button" class="btn" data-tool="erase_wall" title="壁ブロックをクリックして削除">🗑 壁を消去</button>
+        </div>
+        <div class="tool-group">
+          <button type="button" class="btn btn-sm" id="btnRescue" title="転倒した歯車ちゃんをその場で起こしてあげる（氷・壁・位置は維持）">🫶 起こす</button>
+          <button type="button" class="btn btn-sm" id="btnClearIce">氷クリア</button>
+          <button type="button" class="btn btn-sm" id="btnResetWalls">壁リセット</button>
+          <button type="button" class="btn btn-sm active-cyan" id="btnToggleRays">地形スキャン: ON</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas id="simCanvas" width="960" height="540"></canvas>
+        <div class="canvas-hint" id="canvasHint">🧊 左ドラッグで床に氷を塗る（Shift/右ドラッグで氷を消去）</div>
+      </div>
+
+      <div class="hud-grid">
+        <div class="hud-box">
+          <div class="hud-label">FPS</div>
+          <div class="hud-val emerald" id="hudFps">60</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Step</div>
+          <div class="hud-val" id="hudStep">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Position X</div>
+          <div class="hud-val brass" id="hudX">0.00 m</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Velocity X</div>
+          <div class="hud-val" id="hudVx">0.00 m/s</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Torso Pitch</div>
+          <div class="hud-val" id="hudPitch">0.0°</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Foot Slip</div>
+          <div class="hud-val cyan" id="hudSlip">0.00</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Food / Goals</div>
+          <div class="hud-val emerald" id="hudFood">0</div>
+        </div>
+      </div>
+
+      <div class="spark-wrap">
+        <div class="spark-head">
+          <span>リアルタイム物理テレメトリ（緑: 前進速度 vx / 水色: 足スリップ / 赤線: 途中ショック）</span>
+          <span id="hudImu" style="font-family:var(--mono);">IMU: (0.00g, 1.00g)</span>
+        </div>
+        <canvas id="sparkCanvas" width="760" height="54"></canvas>
+      </div>
+    </section>
+
+    <!-- Right: Mode, Mutations (Single + A+B Compound), Shocks & Controller -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="sec-title"><span>1. 舞台モード &amp; 再生制御</span></div>
+        <div class="tool-group" style="margin-bottom:8px;">
+          <button type="button" class="btn active-cyan" id="btnModeCourse" style="flex:1;">🏔 障害物コース</button>
+          <button type="button" class="btn" id="btnModeFood" style="flex:1;">🍓 餌追いかけ</button>
+        </div>
+        <div class="tool-group">
+          <button type="button" class="btn active-emerald" id="btnPlayPause" style="flex:1;">⏸ 一時停止</button>
+          <button type="button" class="btn" id="btnSingleStep">⏭ +1</button>
+          <button type="button" class="btn" id="btnReset">↺ リセット</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>2. 環境変異 &amp; 複合変異 (A+B)</span>
+        </div>
+        <p class="sec-sub">6種プリセット即切替、または下のトグルで複合変異（例: 氷床＋片脚故障）を同時適用。観測ベクトルには非公開（INV-7）。</p>
+        <div class="preset-grid">
+          <button type="button" class="btn btn-sm active-emerald" data-preset="standard">標準 (Standard)</button>
+          <button type="button" class="btn btn-sm" data-preset="ice_floor">🧊 氷床 (μ=0.06)</button>
+          <button type="button" class="btn btn-sm" data-preset="low_gravity">🌙 低重力 (0.45×)</button>
+          <button type="button" class="btn btn-sm" data-preset="heavy_gravity">🪨 重重力 (1.85×)</button>
+          <button type="button" class="btn btn-sm" data-preset="limb_weakened">⚠ 片脚弱体化 (25%)</button>
+          <button type="button" class="btn btn-sm" data-preset="actuator_swap">🔀 前後反転</button>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span>重力倍率 (Gravity)</span>
+            <select id="selGravity">
+              <option value="standard">1.00× (標準)</option>
+              <option value="low_gravity">0.45× (低重力)</option>
+              <option value="heavy_gravity">1.85× (重重力)</option>
+            </select>
+          </label>
+          <label class="toggle-row">
+            <span>🧊 全面氷床 (Global Ice μ=0.06)</span>
+            <input type="checkbox" id="chkIce" />
+          </label>
+          <label class="toggle-row">
+            <span>⚠ 片脚トルク25% (Limb Weak)</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <select id="selWeakLimb">
+                <option value="front">前脚</option>
+                <option value="rear">後脚</option>
+              </select>
+              <input type="checkbox" id="chkWeak" />
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span>🔀 前後アクチュエータ反転</span>
+            <input type="checkbox" id="chkSwap" />
+          </label>
+        </div>
+
+        <div style="margin-top:10px;display:flex;gap:6px;">
+          <button type="button" class="btn active-rose" id="btnMidShock" style="flex:1;">⚡ 途中ショック投入 (A+B切替)</button>
+        </div>
+        <div class="shock-log" id="shockLog" style="margin-top:8px;">Shock log: 待機中（ボタンまたはマウスで介入可能）</div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>3. コントローラ (4サーボ PD)</span></div>
+        <div class="tool-group">
+          <button type="button" class="btn btn-sm active" id="btnCtrlCpg" style="flex:1;white-space:nowrap;">🤖 CPG/PD 自動歩行</button>
+          <button type="button" class="btn btn-sm" id="btnCtrlManual" style="flex:1;white-space:nowrap;">🎛 手動サーボ</button>
+        </div>
+        <div class="slider-group" id="manualSliders" style="opacity:0.55;">
+          <label class="slider-row"><span>FrontHip</span><input type="range" id="sl0" min="-1" max="1" step="0.02" value="0.18" /><span id="sv0">0.18</span></label>
+          <label class="slider-row"><span>FrontKnee</span><input type="range" id="sl1" min="-1" max="1" step="0.02" value="-0.22" /><span id="sv1">-0.22</span></label>
+          <label class="slider-row"><span>RearHip</span><input type="range" id="sl2" min="-1" max="1" step="0.02" value="-0.18" /><span id="sv2">-0.18</span></label>
+          <label class="slider-row"><span>RearKnee</span><input type="range" id="sl3" min="-1" max="1" step="0.02" value="0.22" /><span id="sv3">0.22</span></label>
+        </div>
+        <p style="font-size:0.73rem;color:var(--muted);margin-top:9px;">
+          Python (<code>src/haguruma/phys_env/world.py</code>) と完全同一の数式・単一スペック <code>phys_world_v0.2</code> を使用（1,000ステップ同期差 &lt; 1e-5 検証済み）。
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Headless verification outputs (invisible in normal UI) -->
+  <pre id="parity-output" class="hidden-pre"></pre>
+  <pre id="js-errors" class="hidden-pre"></pre>
+
+  <!-- Single-Source-of-Truth Embedded Spec (exact mirror of src/haguruma/phys_env/spec.json) -->
+  <script id="phys-world-spec" type="application/json">
+{
+  "schema_version": "phys_world_v0.2",
+  "world": {
+    "dt": 0.016666666666666666,
+    "substeps": 4,
+    "solver_iters": 6,
+    "gravity": 9.81,
+    "mu_standard": 0.85,
+    "mu_ice": 0.06,
+    "restitution": 0.05,
+    "restitution_vel_thresh": 0.8,
+    "baumgarte": 0.25,
+    "max_baumgarte_vel": 3.0,
+    "slop": 0.002,
+    "min_x": -4.0,
+    "max_x": 60.0,
+    "cell_size": 0.5,
+    "num_cells": 128,
+    "food_radius": 0.45,
+    "food_default_x": 4.0,
+    "food_default_y": 0.82,
+    "course_carrot_dx": 4.0
+  },
+  "body": {
+    "torso_hx": 0.44,
+    "torso_hy": 0.15,
+    "torso_corner_r": 0.06,
+    "gear_radius": 0.12,
+    "hip_front": [0.34, -0.10],
+    "hip_rear": [-0.34, -0.10],
+    "L1": 0.28,
+    "L2": 0.26,
+    "foot_r": 0.06,
+    "knee_r": 0.045,
+    "mass_total": 3.0,
+    "I_torso": 0.65,
+    "I_hip": 0.08,
+    "I_knee": 0.04,
+    "m_thigh": 0.18,
+    "m_shin": 0.14,
+    "linear_damping": 0.12,
+    "angular_damping": 0.65,
+    "joint_damping": 0.25,
+    "init_x": 0.0,
+    "init_y": 0.697,
+    "init_theta": 0.0,
+    "init_q": [0.18, -0.22, -0.18, 0.22]
+  },
+  "joints": {
+    "names": ["front_hip", "front_knee", "rear_hip", "rear_knee"],
+    "q_min": [-1.05, -1.45, -1.05, -1.45],
+    "q_max": [1.05, 1.45, 1.05, 1.45],
+    "kp": [55.0, 45.0, 55.0, 45.0],
+    "kd": [3.2, 2.6, 3.2, 2.6],
+    "tau_max": [22.0, 18.0, 22.0, 18.0]
+  },
+  "obs_spec": {
+    "dim": 28,
+    "action_dim": 4,
+    "terrain_scan_offsets": [-0.5, 0.0, 0.5, 1.0, 1.5, 2.2],
+    "channels": [
+      "torso_y",
+      "torso_vx",
+      "torso_vy",
+      "sin_theta",
+      "cos_theta",
+      "omega",
+      "imu_ax",
+      "imu_ay",
+      "q_front_hip_norm",
+      "q_front_knee_norm",
+      "q_rear_hip_norm",
+      "q_rear_knee_norm",
+      "qd_front_hip_scaled",
+      "qd_front_knee_scaled",
+      "qd_rear_hip_scaled",
+      "qd_rear_knee_scaled",
+      "front_foot_contact",
+      "rear_foot_contact",
+      "front_foot_slip",
+      "rear_foot_slip",
+      "rel_food_x",
+      "rel_food_y",
+      "scan_m0_5",
+      "scan_0_0",
+      "scan_p0_5",
+      "scan_p1_0",
+      "scan_p1_5",
+      "scan_p2_2"
+    ]
+  },
+  "mutations": {
+    "standard": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "ice_floor": {
+      "gravity_scale": 1.0,
+      "global_ice": true,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "low_gravity": {
+      "gravity_scale": 0.45,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "heavy_gravity": {
+      "gravity_scale": 1.85,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "limb_weakened": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 0.25,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": false
+    },
+    "actuator_swap": {
+      "gravity_scale": 1.0,
+      "global_ice": false,
+      "front_torque_scale": 1.0,
+      "rear_torque_scale": 1.0,
+      "actuator_swap": true
+    }
+  },
+  "cpg": {
+    "freq_hz": 2.5,
+    "phase_offset_pi": 0.6,
+    "hip_amp": 0.24,
+    "hip_bias": 0.16,
+    "knee_stance": 0.18,
+    "knee_lift": 0.28,
+    "swing_thresh": 0.48,
+    "pitch_kp": 0.85,
+    "pitch_kd": 0.18,
+    "pitch_knee_gain": 0.55
+  },
+  "course_obstacles": [
+    {"x": 2.6, "y": 0.0, "w": 1.4, "h": 0.045},
+    {"x": 6.0, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 9.6, "y": 0.0, "w": 1.4, "h": 0.050},
+    {"x": 12.8, "y": 0.0, "w": 1.8, "h": 0.060},
+    {"x": 16.8, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 20.6, "y": 0.0, "w": 1.5, "h": 0.060},
+    {"x": 24.5, "y": 0.0, "w": 1.8, "h": 0.050},
+    {"x": 29.0, "y": 0.0, "w": 1.6, "h": 0.065},
+    {"x": 34.0, "y": 0.0, "w": 1.6, "h": 0.055},
+    {"x": 39.0, "y": 0.0, "w": 1.5, "h": 0.060},
+    {"x": 44.5, "y": 0.0, "w": 1.8, "h": 0.055}
+  ],
+  "food_spawn_bounds": {
+    "min_x": -1.5,
+    "max_x": 12.0,
+    "min_y": 0.62,
+    "max_y": 1.18
+  }
+}
+  </script>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // Capture any runtime errors for automated headless verification
+    const jsErrors = [];
+    const jsErrEl = document.getElementById("js-errors");
+    function recordError(msg) {
+      jsErrors.push(String(msg));
+      if (jsErrEl) jsErrEl.textContent = JSON.stringify(jsErrors);
+      document.body.setAttribute("data-js-errors", String(jsErrors.length));
+    }
+    document.body.setAttribute("data-js-errors", "0");
+    window.addEventListener("error", (ev) => recordError(ev.message || ev.error || "Unknown error"));
+    window.addEventListener("unhandledrejection", (ev) => recordError(ev.reason || "Unhandled rejection"));
+
+    const SPEC = JSON.parse(document.getElementById("phys-world-spec").textContent);
+    const HALF_PI = 0.5 * Math.PI;
+    const TWO_PI = 2.0 * Math.PI;
+
+    // Deterministic IEEE-754 float64 trig (bit-exact match with Python world.py)
+    const _PIO2_HI = 1.57079632673412561417;
+    const _PIO2_LO = 6.07710050650619224932e-11;
+    const _INV_PIO2 = 0.63661977236758134308;
+    const _SQRT3 = 1.73205080756887729353;
+    const _TAN_PI12 = 0.26794919243112270647;
+    const _PI_6 = 0.52359877559829887308;
+    const _PI_2 = 1.57079632679489661923;
+
+    const _S1 = -1.0 / 6.0;
+    const _S2 = 1.0 / 120.0;
+    const _S3 = -1.0 / 5040.0;
+    const _S4 = 1.0 / 362880.0;
+    const _S5 = -1.0 / 39916800.0;
+    const _S6 = 1.0 / 6227020800.0;
+    const _S7 = -1.0 / 1307674368000.0;
+
+    const _C1 = -0.5;
+    const _C2 = 1.0 / 24.0;
+    const _C3 = -1.0 / 720.0;
+    const _C4 = 1.0 / 40320.0;
+    const _C5 = -1.0 / 3628800.0;
+    const _C6 = 1.0 / 479001600.0;
+    const _C7 = -1.0 / 87178291200.0;
+    const _C8 = 1.0 / 20922789888000.0;
+
+    const _A1 = -1.0 / 3.0;
+    const _A2 = 1.0 / 5.0;
+    const _A3 = -1.0 / 7.0;
+    const _A4 = 1.0 / 9.0;
+    const _A5 = -1.0 / 11.0;
+    const _A6 = 1.0 / 13.0;
+    const _A7 = -1.0 / 15.0;
+    const _A8 = 1.0 / 17.0;
+    const _A9 = -1.0 / 19.0;
+    const _A10 = 1.0 / 21.0;
+    const _A11 = -1.0 / 23.0;
+
+    function detSinCos(x) {
+      const k = Math.floor(x * _INV_PIO2 + 0.5);
+      const r = (x - k * _PIO2_HI) - k * _PIO2_LO;
+      const r2 = r * r;
+      const sr = r * (1.0 + r2 * (_S1 + r2 * (_S2 + r2 * (_S3 + r2 * (_S4 + r2 * (_S5 + r2 * (_S6 + r2 * _S7)))))));
+      const cr = 1.0 + r2 * (_C1 + r2 * (_C2 + r2 * (_C3 + r2 * (_C4 + r2 * (_C5 + r2 * (_C6 + r2 * (_C7 + r2 * _C8)))))));
+      const q = k & 3;
+      if (q === 0) return [sr, cr];
+      if (q === 1) return [cr, -sr];
+      if (q === 2) return [-sr, -cr];
+      return [-cr, sr];
+    }
+
+    function _detAtanPos(z) {
+      let inv = false;
+      if (z > 1.0) { z = 1.0 / z; inv = true; }
+      let hi = false;
+      if (z > _TAN_PI12) { z = (z * _SQRT3 - 1.0) / (z + _SQRT3); hi = true; }
+      const z2 = z * z;
+      let a = z * (1.0 + z2 * (_A1 + z2 * (_A2 + z2 * (_A3 + z2 * (_A4 + z2 * (_A5 + z2 * (_A6 + z2 * (_A7 + z2 * (_A8 + z2 * (_A9 + z2 * (_A10 + z2 * _A11)))))))))));
+      if (hi) a = a + _PI_6;
+      if (inv) a = _PI_2 - a;
+      return a;
+    }
+
+    function detAtan2(y, x) {
+      if (x > 0.0) return y >= 0.0 ? _detAtanPos(y / x) : -_detAtanPos(-y / x);
+      if (x < 0.0) return y >= 0.0 ? (Math.PI - _detAtanPos(y / (-x))) : (-Math.PI + _detAtanPos((-y) / (-x)));
+      if (y > 0.0) return _PI_2;
+      if (y < 0.0) return -_PI_2;
+      return 0.0;
+    }
+
+    function clamp(v, lo, hi) {
+      if (v < lo) return lo;
+      if (v > hi) return hi;
+      return v;
+    }
+
+    function xorshift32(state) {
+      let s = state >>> 0;
+      if (s === 0) s = 0x9e3779b9 >>> 0;
+      s = (s ^ ((s << 13) >>> 0)) >>> 0;
+      s = (s ^ (s >>> 17)) >>> 0;
+      s = (s ^ ((s << 5) >>> 0)) >>> 0;
+      return s >>> 0;
+    }
+
+    function singleMutation(name, weakenedLimb, specObj) {
+      const s = specObj || SPEC;
+      const muts = s.mutations;
+      let key = String(name || "standard").trim();
+      let limb = String(weakenedLimb || "front").trim().toLowerCase();
+      if (key === "limb_weakened_front") { key = "limb_weakened"; limb = "front"; }
+      else if (key === "limb_weakened_rear") { key = "limb_weakened"; limb = "rear"; }
+      const raw = muts[key];
+      if (!raw) throw new Error("Unknown mutation: " + name);
+      let frontScale = Number(raw.front_torque_scale);
+      let rearScale = Number(raw.rear_torque_scale);
+      let compName = key;
+      if (key === "limb_weakened") {
+        if (limb !== "front" && limb !== "rear") {
+          throw new Error("weakened_limb must be 'front' or 'rear', got: " + weakenedLimb);
+        }
+        const wf = Number(raw.front_torque_scale);
+        if (limb === "rear") {
+          frontScale = 1.0;
+          rearScale = wf;
+          compName = "limb_weakened_rear";
+        } else {
+          frontScale = wf;
+          rearScale = 1.0;
+          compName = "limb_weakened";
+        }
+      }
+      return {
+        name: compName,
+        components: [compName],
+        gravity_scale: Number(raw.gravity_scale),
+        global_ice: Boolean(raw.global_ice),
+        front_torque_scale: frontScale,
+        rear_torque_scale: rearScale,
+        actuator_swap: Boolean(raw.actuator_swap)
+      };
+    }
+
+    function composeMutations(items, weakenedLimb, specObj) {
+      const resolved = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (typeof it === "string") {
+          const parts = it.split("+");
+          for (let j = 0; j < parts.length; j++) {
+            const p = parts[j].trim();
+            if (p) resolved.push(singleMutation(p, weakenedLimb, specObj));
+          }
+        } else if (it && typeof it === "object") {
+          resolved.push(it);
+        }
+      }
+      if (resolved.length === 0) return singleMutation("standard", weakenedLimb, specObj);
+      let gravityScale = 1.0;
+      let globalIce = false;
+      let frontScale = 1.0;
+      let rearScale = 1.0;
+      let actuatorSwap = false;
+      const comps = [];
+      for (let i = 0; i < resolved.length; i++) {
+        const m = resolved[i];
+        gravityScale *= m.gravity_scale;
+        globalIce = globalIce || m.global_ice;
+        frontScale *= m.front_torque_scale;
+        rearScale *= m.rear_torque_scale;
+        actuatorSwap = Boolean(actuatorSwap) !== Boolean(m.actuator_swap);
+        for (let k = 0; k < m.components.length; k++) {
+          const c = m.components[k];
+          if (c === "standard") continue;
+          if (c === "ice_floor") {
+            if (comps.indexOf("ice_floor") === -1) comps.push(c);
+          } else if (c === "actuator_swap") {
+            if (comps.indexOf("actuator_swap") === -1) comps.push(c);
+          } else {
+            comps.push(c);
+          }
+        }
+      }
+      const filteredComps = actuatorSwap ? comps : comps.filter((c) => c !== "actuator_swap");
+      const finalComps = filteredComps.length > 0 ? filteredComps : ["standard"];
+      return {
+        name: finalComps.join("+"),
+        components: finalComps,
+        gravity_scale: gravityScale,
+        global_ice: globalIce,
+        front_torque_scale: frontScale,
+        rear_torque_scale: rearScale,
+        actuator_swap: actuatorSwap
+      };
+    }
+
+    function makeMutation(name, weakenedLimb, specObj) {
+      if (!name || !String(name).trim()) return singleMutation("standard", weakenedLimb, specObj);
+      const parts = String(name).split("+").map((p) => p.trim()).filter(Boolean);
+      if (parts.length <= 1) return singleMutation(parts[0] || "standard", weakenedLimb, specObj);
+      return composeMutations(parts, weakenedLimb, specObj);
+    }
+
+    // ------------------------------------------------------------------
+    // CPGController (exact mirror of Python CPGController in world.py)
+    // ------------------------------------------------------------------
+    class CPGController {
+      constructor(specObj) {
+        const s = specObj || SPEC;
+        const cfg = s.cpg;
+        this.dt = Number(s.world.dt);
+        this.freq_hz = Number(cfg.freq_hz);
+        this.phase_offset = Number(cfg.phase_offset_pi) * Math.PI;
+        this.hip_amp = Number(cfg.hip_amp);
+        this.hip_bias = Number(cfg.hip_bias);
+        this.knee_stance = Number(cfg.knee_stance);
+        this.knee_lift = Number(cfg.knee_lift);
+        this.swing_thresh = Number(cfg.swing_thresh);
+        this.pitch_kp = Number(cfg.pitch_kp);
+        this.pitch_kd = Number(cfg.pitch_kd);
+        this.pitch_knee_gain = Number(cfg.pitch_knee_gain);
+      }
+
+      act(obs, step) {
+        const sin_th = Number(obs[3]);
+        const cos_th = Number(obs[4]);
+        const omega = Number(obs[5]);
+        const rel_food_x = Number(obs[20]);
+
+        let direction = 1.0;
+        if (rel_food_x < -0.04) direction = -1.0;
+
+        const theta = detAtan2(sin_th, cos_th);
+        const pitch_corr = -this.pitch_kp * theta - this.pitch_kd * omega;
+
+        const t = Number(step) * this.dt;
+        const phi = TWO_PI * this.freq_hz * t;
+        const p_f = phi;
+        const p_r = phi - direction * this.phase_offset;
+
+        const sc_f = detSinCos(p_f);
+        const sf = sc_f[0], cf = sc_f[1];
+        const sc_r = detSinCos(p_r);
+        const sr = sc_r[0], cr = sc_r[1];
+
+        const inv_sw = 1.0 / (1.0 - this.swing_thresh);
+        const sw_f = clamp((-sf - this.swing_thresh) * inv_sw, 0.0, 1.0);
+        const sw_r = clamp((-sr - this.swing_thresh) * inv_sw, 0.0, 1.0);
+
+        const a0 = clamp(this.hip_bias + direction * this.hip_amp * cf, -1.0, 1.0);
+        const a2 = clamp(-this.hip_bias + direction * this.hip_amp * cr, -1.0, 1.0);
+        const a1 = clamp(-this.knee_stance - this.knee_lift * sw_f + pitch_corr * this.pitch_knee_gain, -1.0, 1.0);
+        const a3 = clamp(this.knee_stance + this.knee_lift * sw_r + pitch_corr * this.pitch_knee_gain, -1.0, 1.0);
+        return [a0, a1, a2, a3];
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // PhysWorld (exact IEEE-754 float64 mirror of Python PhysWorld)
+    // ------------------------------------------------------------------
+    class PhysWorld {
+      constructor(opts) {
+        const o = opts || {};
+        this.spec = o.spec || SPEC;
+        this.schema_version = String(this.spec.schema_version);
+
+        const w = this.spec.world;
+        const b = this.spec.body;
+        const j = this.spec.joints;
+        const os = this.spec.obs_spec;
+
+        this.dt = Number(w.dt);
+        this.substeps = Number(w.substeps);
+        this.h = this.dt / Number(this.substeps);
+        this.solver_iters = Number(w.solver_iters);
+        this.gravity = Number(w.gravity);
+        this.mu_standard = Number(w.mu_standard);
+        this.mu_ice = Number(w.mu_ice);
+        this.restitution = Number(w.restitution);
+        this.restitution_vel_thresh = Number(w.restitution_vel_thresh);
+        this.baumgarte = Number(w.baumgarte);
+        this.max_baumgarte_vel = Number(w.max_baumgarte_vel !== undefined ? w.max_baumgarte_vel : 3.0);
+        this.slop = Number(w.slop);
+        this.min_x = Number(w.min_x);
+        this.max_x = Number(w.max_x);
+        this.cell_size = Number(w.cell_size);
+        this.num_cells = Number(w.num_cells);
+        this.food_radius = Number(w.food_radius);
+        this.food_default_x = Number(w.food_default_x);
+        this.food_default_y = Number(w.food_default_y);
+        this.course_carrot_dx = Number(w.course_carrot_dx);
+
+        this.torso_hx = Number(b.torso_hx);
+        this.torso_hy = Number(b.torso_hy);
+        this.torso_corner_r = Number(b.torso_corner_r);
+        this.gear_radius = Number(b.gear_radius);
+        this.hip_fx = Number(b.hip_front[0]);
+        this.hip_fy = Number(b.hip_front[1]);
+        this.hip_rx = Number(b.hip_rear[0]);
+        this.hip_ry = Number(b.hip_rear[1]);
+        this.L1 = Number(b.L1);
+        this.L2 = Number(b.L2);
+        this.foot_r = Number(b.foot_r);
+        this.knee_r = Number(b.knee_r);
+        this.mass_total = Number(b.mass_total);
+        this.inv_mass = 1.0 / this.mass_total;
+        this.I_torso = Number(b.I_torso);
+        this.inv_I_torso = 1.0 / this.I_torso;
+        this.I_hip = Number(b.I_hip);
+        this.inv_I_hip = 1.0 / this.I_hip;
+        this.I_knee = Number(b.I_knee);
+        this.inv_I_knee = 1.0 / this.I_knee;
+        this.m_thigh = Number(b.m_thigh);
+        this.m_shin = Number(b.m_shin);
+        this.linear_damping = Number(b.linear_damping);
+        this.angular_damping = Number(b.angular_damping);
+        this.joint_damping = Number(b.joint_damping);
+        this.init_x = Number(b.init_x);
+        this.init_y = Number(b.init_y);
+        this.init_theta = Number(b.init_theta);
+        this.init_q = b.init_q.map(Number);
+
+        this.q_min = j.q_min.map(Number);
+        this.q_max = j.q_max.map(Number);
+        this.q_center = [0, 1, 2, 3].map((i) => 0.5 * (this.q_min[i] + this.q_max[i]));
+        this.q_half = [0, 1, 2, 3].map((i) => 0.5 * (this.q_max[i] - this.q_min[i]));
+        this.kp = j.kp.map(Number);
+        this.kd = j.kd.map(Number);
+        this.tau_max = j.tau_max.map(Number);
+
+        this.obs_dim = Number(os.dim);
+        this.action_dim = Number(os.action_dim);
+        this.scan_offsets = os.terrain_scan_offsets.map(Number);
+
+        const fb = this.spec.food_spawn_bounds;
+        this.food_min_x = Number(fb.min_x);
+        this.food_max_x = Number(fb.max_x);
+        this.food_min_y = Number(fb.min_y);
+        this.food_max_y = Number(fb.max_y);
+
+        this.mode = o.mode !== undefined ? o.mode : "obstacle_course";
+        if (this.mode !== "obstacle_course" && this.mode !== "food_chase") {
+          throw new Error("Unknown mode: " + this.mode);
+        }
+        this.weakened_limb = o.weakened_limb || "front";
+        this.mutation = typeof o.mutation === "object" && o.mutation !== null
+          ? o.mutation
+          : makeMutation(o.mutation || "standard", this.weakened_limb, this.spec);
+        this.scheduleMap = new Map();
+        if (Array.isArray(o.schedule)) {
+          for (let i = 0; i < o.schedule.length; i++) {
+            const ev = o.schedule[i];
+            const evStep = Number(ev.step);
+            if (!Number.isFinite(evStep) || evStep < 0) {
+              throw new Error("ShockEvent.step must be >= 0, got: " + ev.step);
+            }
+            const cfg = typeof ev.mutation === "string"
+              ? makeMutation(ev.mutation, ev.weakened_limb || this.weakened_limb, this.spec)
+              : ev.mutation;
+            this.scheduleMap.set(evStep, cfg);
+          }
+        }
+        this.seed = o.seed !== undefined ? Number(o.seed) : 42;
+        this.reset({});
+      }
+
+      reset(opts) {
+        const o = opts || {};
+        if (o.mode !== undefined) {
+          if (o.mode !== "obstacle_course" && o.mode !== "food_chase") {
+            throw new Error("Unknown mode: " + o.mode);
+          }
+          this.mode = o.mode;
+        }
+        if (o.weakened_limb !== undefined) this.weakened_limb = o.weakened_limb;
+        if (o.mutation !== undefined) {
+          this.mutation = typeof o.mutation === "string"
+            ? makeMutation(o.mutation, this.weakened_limb, this.spec)
+            : o.mutation;
+        }
+        if (o.schedule !== undefined) {
+          this.scheduleMap = new Map();
+          if (Array.isArray(o.schedule)) {
+            for (let i = 0; i < o.schedule.length; i++) {
+              const ev = o.schedule[i];
+              const evStep = Number(ev.step);
+              if (!Number.isFinite(evStep) || evStep < 0) {
+                throw new Error("ShockEvent.step must be >= 0, got: " + ev.step);
+              }
+              const cfg = typeof ev.mutation === "string"
+                ? makeMutation(ev.mutation, ev.weakened_limb || this.weakened_limb, this.spec)
+                : ev.mutation;
+              this.scheduleMap.set(evStep, cfg);
+            }
+          }
+        }
+        if (o.seed !== undefined) this.seed = Number(o.seed);
+
+        this.x = this.init_x;
+        this.y = this.init_y;
+        this.theta = this.init_theta;
+        this.q0 = this.init_q[0];
+        this.q1 = this.init_q[1];
+        this.q2 = this.init_q[2];
+        this.q3 = this.init_q[3];
+        this.vx = 0.0;
+        this.vy = 0.0;
+        this.omega = 0.0;
+        this.qd0 = 0.0;
+        this.qd1 = 0.0;
+        this.qd2 = 0.0;
+        this.qd3 = 0.0;
+
+        this.step_count = 0;
+        this.gear_angle = 0.0;
+        this.imu_ax = 0.0;
+        this.imu_ay = 0.0;
+        this.front_contact = 0.0;
+        this.rear_contact = 0.0;
+        this.front_slip = 0.0;
+        this.rear_slip = 0.0;
+        this.last_shock_step = -1;
+
+        this.ice_cells = new Array(this.num_cells).fill(0);
+        if (this.mode === "obstacle_course") {
+          this.obstacles = this.spec.course_obstacles.map((ob) => ({
+            x: Number(ob.x), y: Number(ob.y), w: Number(ob.w), h: Number(ob.h)
+          }));
+        } else {
+          this.obstacles = [];
+        }
+
+        this.food_x = this.food_default_x;
+        this.food_y = this.food_default_y;
+        this.food_eaten = 0;
+        this.rng_state = ((this.seed ^ 0xa5a5a5a5) >>> 0);
+        if (this.rng_state === 0) this.rng_state = 1;
+
+        if (this.scheduleMap.has(0)) {
+          this.mutation = this.scheduleMap.get(0);
+          this.last_shock_step = 0;
+        }
+        return this.getObs();
+      }
+
+      setMutation(mut, weakenedLimb) {
+        const limb = weakenedLimb || this.weakened_limb;
+        this.mutation = typeof mut === "string" ? makeMutation(mut, limb, this.spec) : mut;
+        this.last_shock_step = this.step_count;
+        return this.mutation;
+      }
+
+      paintIce(worldX, isIce, radiusCells) {
+        const fx = Number(worldX);
+        if (!Number.isFinite(fx)) {
+          throw new Error("paintIce worldX must be a finite number");
+        }
+        const rad = radiusCells === undefined ? 0 : Math.trunc(Number(radiusCells));
+        if (!Number.isFinite(rad) || rad < 0) {
+          throw new Error("paintIce radiusCells must be >= 0");
+        }
+        const idx = Math.floor((fx - this.min_x) / this.cell_size);
+        const val = isIce ? 1 : 0;
+        for (let d = -rad; d <= rad; d++) {
+          const ci = idx + d;
+          if (ci >= 0 && ci < this.num_cells) this.ice_cells[ci] = val;
+        }
+      }
+
+      clearIce() {
+        this.ice_cells.fill(0);
+      }
+
+      addObstacle(x, y, w, h) {
+        const fx = Number(x), fy = Number(y), fw = Number(w), fh = Number(h);
+        if (!Number.isFinite(fx) || !Number.isFinite(fy) || !Number.isFinite(fw) || !Number.isFinite(fh)) {
+          throw new Error("Obstacle coordinates and dimensions must be finite numbers");
+        }
+        if (fw <= 0.0 || fh <= 0.0) {
+          throw new Error("Obstacle width and height must be > 0");
+        }
+        const ob = { x: fx, y: fy, w: fw, h: fh };
+        this.obstacles.push(ob);
+        return ob;
+      }
+
+      removeObstacleAt(wx, wy) {
+        for (let i = this.obstacles.length - 1; i >= 0; i--) {
+          const ob = this.obstacles[i];
+          if (wx >= ob.x && wx <= ob.x + ob.w && wy >= ob.y && wy <= ob.y + ob.h) {
+            this.obstacles.splice(i, 1);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      setFood(x, y) {
+        const fx = Number(x), fy = Number(y);
+        if (!Number.isFinite(fx) || !Number.isFinite(fy)) {
+          throw new Error("Food coordinates must be finite numbers");
+        }
+        this.food_x = clamp(fx, this.min_x + 0.5, this.max_x - 0.5);
+        this.food_y = clamp(fy, 0.30, 3.0);
+      }
+
+      _nextRand() {
+        this.rng_state = xorshift32(this.rng_state);
+        return this.rng_state / 4294967296.0;
+      }
+
+      _respawnFood() {
+        if (this.mode === "obstacle_course") {
+          let nxt = this.x + this.course_carrot_dx;
+          if (nxt > this.max_x - 1.5) nxt = this.min_x + 2.5;
+          this.food_x = nxt;
+          this.food_y = this.food_default_y;
+          return;
+        }
+        let fx = this.food_x;
+        let found = false;
+        for (let i = 0; i < 8; i++) {
+          const u = this._nextRand();
+          const cand = this.food_min_x + u * (this.food_max_x - this.food_min_x);
+          if (Math.abs(cand - this.x) >= 2.2) {
+            fx = cand;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          fx = clamp(this.x + (this.x < 5.0 ? 3.2 : -3.2), this.food_min_x, this.food_max_x);
+        }
+        const uy = this._nextRand();
+        const fy = this.food_min_y + uy * (this.food_max_y - this.food_min_y);
+        this.food_x = fx;
+        this.food_y = fy;
+      }
+
+      step(action) {
+        let shockTriggered = null;
+        if (this.scheduleMap.has(this.step_count) && this.last_shock_step !== this.step_count) {
+          this.mutation = this.scheduleMap.get(this.step_count);
+          this.last_shock_step = this.step_count;
+          shockTriggered = this.mutation.name;
+        }
+
+        if (!action || action.length !== 4) {
+          throw new Error("Expected 4-dim action");
+        }
+        const raw0 = Number(action[0]);
+        const raw1 = Number(action[1]);
+        const raw2 = Number(action[2]);
+        const raw3 = Number(action[3]);
+        if (!Number.isFinite(raw0) || !Number.isFinite(raw1) || !Number.isFinite(raw2) || !Number.isFinite(raw3)) {
+          throw new Error("Action values must be finite numbers");
+        }
+        const a0 = clamp(raw0, -1.0, 1.0);
+        const a1 = clamp(raw1, -1.0, 1.0);
+        const a2 = clamp(raw2, -1.0, 1.0);
+        const a3 = clamp(raw3, -1.0, 1.0);
+        let ae0, ae1, ae2, ae3;
+        if (this.mutation.actuator_swap) {
+          ae0 = a2; ae1 = a3; ae2 = a0; ae3 = a1;
+        } else {
+          ae0 = a0; ae1 = a1; ae2 = a2; ae3 = a3;
+        }
+
+        const q_min0 = this.q_min[0], q_min1 = this.q_min[1], q_min2 = this.q_min[2], q_min3 = this.q_min[3];
+        const q_max0 = this.q_max[0], q_max1 = this.q_max[1], q_max2 = this.q_max[2], q_max3 = this.q_max[3];
+        const qc0 = this.q_center[0], qc1 = this.q_center[1], qc2 = this.q_center[2], qc3 = this.q_center[3];
+        const qh0 = this.q_half[0], qh1 = this.q_half[1], qh2 = this.q_half[2], qh3 = this.q_half[3];
+
+        const qt0 = qc0 + ae0 * qh0;
+        const qt1 = qc1 + ae1 * qh1;
+        const qt2 = qc2 + ae2 * qh2;
+        const qt3 = qc3 + ae3 * qh3;
+
+        const kp0 = this.kp[0], kp1 = this.kp[1], kp2 = this.kp[2], kp3 = this.kp[3];
+        const kd0 = this.kd[0], kd1 = this.kd[1], kd2 = this.kd[2], kd3 = this.kd[3];
+        const f_scale = this.mutation.front_torque_scale;
+        const r_scale = this.mutation.rear_torque_scale;
+        const tmax0 = this.tau_max[0] * f_scale;
+        const tmax1 = this.tau_max[1] * f_scale;
+        const tmax2 = this.tau_max[2] * r_scale;
+        const tmax3 = this.tau_max[3] * r_scale;
+
+        const h = this.h;
+        const inv_h = 1.0 / h;
+        const g_eff = this.gravity * this.mutation.gravity_scale;
+        const lin_d = 1.0 - this.linear_damping * h;
+        const ang_d = 1.0 - this.angular_damping * h;
+        const jnt_d = 1.0 - this.joint_damping * h;
+
+        const inv_m = this.inv_mass;
+        const inv_It = this.inv_I_torso;
+        const inv_Ih = this.inv_I_hip;
+        const inv_Ik = this.inv_I_knee;
+        const L1 = this.L1;
+        const L2 = this.L2;
+        const m_th = this.m_thigh;
+        const m_sh = this.m_shin;
+        const hip_fx = this.hip_fx, hip_fy = this.hip_fy;
+        const hip_rx = this.hip_rx, hip_ry = this.hip_ry;
+        const thx = this.torso_hx, thy = this.torso_hy;
+        const foot_r = this.foot_r;
+        const knee_r = this.knee_r;
+        const corner_r = this.torso_corner_r;
+
+        const min_x = this.min_x;
+        const max_x = this.max_x;
+        const cell_size = this.cell_size;
+        const num_cells = this.num_cells;
+        const mu_std = this.mu_standard;
+        const mu_ice = this.mu_ice;
+        const global_ice = this.mutation.global_ice;
+        const ice_cells = this.ice_cells;
+        const obstacles = this.obstacles;
+        const mu_obs = global_ice ? mu_ice : mu_std;
+        const baumgarte_inv_h = this.baumgarte * inv_h;
+        const max_bias = this.max_baumgarte_vel;
+        const slop = this.slop;
+        const rest = this.restitution;
+        const rest_thresh = this.restitution_vel_thresh;
+        const solver_iters = this.solver_iters;
+
+        let x = this.x, y = this.y, theta = this.theta;
+        let q0 = this.q0, q1 = this.q1, q2 = this.q2, q3 = this.q3;
+        let vx = this.vx, vy = this.vy, omega = this.omega;
+        let qd0 = this.qd0, qd1 = this.qd1, qd2 = this.qd2, qd3 = this.qd3;
+
+        const x_prev = x;
+        const vx_prev = vx;
+        const vy_prev = vy;
+        let gear_angle = this.gear_angle;
+
+        let front_contact = 0.0, rear_contact = 0.0;
+        let front_slip = 0.0, rear_slip = 0.0;
+
+        for (let sub = 0; sub < this.substeps; sub++) {
+          const tau0 = clamp(kp0 * (qt0 - q0) - kd0 * qd0, -tmax0, tmax0);
+          const tau1 = clamp(kp1 * (qt1 - q1) - kd1 * qd1, -tmax1, tmax1);
+          const tau2 = clamp(kp2 * (qt2 - q2) - kd2 * qd2, -tmax2, tmax2);
+          const tau3 = clamp(kp3 * (qt3 - q3) - kd3 * qd3, -tmax3, tmax3);
+
+          const a1_f = theta - HALF_PI + q0;
+          const a2_f = a1_f + q1;
+          const a1_r = theta - HALF_PI + q2;
+          const a2_r = a1_r + q3;
+
+          const sc1_f = detSinCos(a1_f);
+          const s1_f = sc1_f[0], c1_f = sc1_f[1];
+          const sc2_f = detSinCos(a2_f);
+          const s2_f = sc2_f[0], c2_f = sc2_f[1];
+          const sc1_r = detSinCos(a1_r);
+          const s1_r = sc1_r[0], c1_r = sc1_r[1];
+          const sc2_r = detSinCos(a2_r);
+          const s2_r = sc2_r[0], c2_r = sc2_r[1];
+
+          const tg_fh = -m_th * g_eff * (0.5 * L1 * c1_f) - m_sh * g_eff * (L1 * c1_f + 0.5 * L2 * c2_f);
+          const tg_fk = -m_sh * g_eff * (0.5 * L2 * c2_f);
+          const tg_rh = -m_th * g_eff * (0.5 * L1 * c1_r) - m_sh * g_eff * (L1 * c1_r + 0.5 * L2 * c2_r);
+          const tg_rk = -m_sh * g_eff * (0.5 * L2 * c2_r);
+
+          vx = vx * lin_d;
+          vy = (vy - g_eff * h) * lin_d;
+          omega = omega * ang_d;
+
+          qd0 = qd0 * jnt_d + (tau0 + tg_fh) * inv_Ih * h;
+          qd1 = qd1 * jnt_d + (tau1 + tg_fk) * inv_Ik * h;
+          qd2 = qd2 * jnt_d + (tau2 + tg_rh) * inv_Ih * h;
+          qd3 = qd3 * jnt_d + (tau3 + tg_rk) * inv_Ik * h;
+
+          const sct = detSinCos(theta);
+          const st = sct[0], ct = sct[1];
+
+          const fhx = x + hip_fx * ct - hip_fy * st;
+          const fhy = y + hip_fx * st + hip_fy * ct;
+          const rhx = x + hip_rx * ct - hip_ry * st;
+          const rhy = y + hip_rx * st + hip_ry * ct;
+
+          const fkx = fhx + L1 * c1_f;
+          const fky = fhy + L1 * s1_f;
+          const ffx = fkx + L2 * c2_f;
+          const ffy = fky + L2 * s2_f;
+
+          const rkx = rhx + L1 * c1_r;
+          const rky = rhy + L1 * s1_r;
+          const rfx = rkx + L2 * c2_r;
+          const rfy = rky + L2 * s2_r;
+
+          const c_fbx = x + thx * ct + thy * st;
+          const c_fby = y + thx * st - thy * ct;
+          const c_rbx = x - thx * ct + thy * st;
+          const c_rby = y - thx * st - thy * ct;
+          const c_ftx = x + thx * ct - thy * st;
+          const c_fty = y + thx * st + thy * ct;
+          const c_rtx = x - thx * ct - thy * st;
+          const c_rty = y - thx * st + thy * ct;
+
+          const pts = [
+            [0, ffx, ffy, foot_r, 0, 1, ffx - fhx, ffy - fhy, ffx - fkx, ffy - fky],
+            [1, rfx, rfy, foot_r, 2, 3, rfx - rhx, rfy - rhy, rfx - rkx, rfy - rky],
+            [2, fkx, fky, knee_r, 0, -1, fkx - fhx, fky - fhy, 0.0, 0.0],
+            [3, rkx, rky, knee_r, 2, -1, rkx - rhx, rky - rhy, 0.0, 0.0],
+            [4, c_fbx, c_fby, corner_r, -1, -1, 0.0, 0.0, 0.0, 0.0],
+            [5, c_rbx, c_rby, corner_r, -1, -1, 0.0, 0.0, 0.0, 0.0],
+            [6, c_ftx, c_fty, corner_r, -1, -1, 0.0, 0.0, 0.0, 0.0],
+            [7, c_rtx, c_rty, corner_r, -1, -1, 0.0, 0.0, 0.0, 0.0]
+          ];
+
+          const contacts = [];
+          for (let pi = 0; pi < 8; pi++) {
+            const p = pts[pi];
+            const pid = p[0], px = p[1], py = p[2], rad = p[3];
+            const h_idx = p[4], k_idx = p[5];
+            const r1x = p[6], r1y = p[7], r2x = p[8], r2y = p[9];
+            const dx = px - x;
+            const dy = py - y;
+
+            // 4a. Floor contact
+            if (py - rad < 0.0) {
+              const pen = rad - py;
+              let mu;
+              if (global_ice) {
+                mu = mu_ice;
+              } else {
+                const ci = Math.floor((px - min_x) / cell_size);
+                mu = (ci >= 0 && ci < num_cells && ice_cells[ci] !== 0) ? mu_ice : mu_std;
+              }
+              const nx = 0.0, ny = 1.0, tx = 1.0, ty = 0.0;
+              const jn_th = dx;
+              const jt_th = -dy;
+              const jn_h = h_idx >= 0 ? r1x : 0.0;
+              const jt_h = h_idx >= 0 ? -r1y : 0.0;
+              const jn_k = k_idx >= 0 ? r2x : 0.0;
+              const jt_k = k_idx >= 0 ? -r2y : 0.0;
+
+              let wn = inv_m + jn_th * jn_th * inv_It;
+              let wt = inv_m + jt_th * jt_th * inv_It;
+              let vn0 = vy + jn_th * omega;
+              if (h_idx === 0) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd0;
+              } else if (h_idx === 2) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd2;
+              }
+              if (k_idx === 1) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd1;
+              } else if (k_idx === 3) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd3;
+              }
+
+              const pen_eff = pen - slop;
+              let bias = 0.0;
+              if (pen_eff > 0.0) {
+                bias = baumgarte_inv_h * pen_eff;
+                if (bias > max_bias) bias = max_bias;
+              }
+              const rest_v = vn0 < -rest_thresh ? -rest * vn0 : 0.0;
+              contacts.push([
+                pid, h_idx, k_idx, nx, ny, tx, ty,
+                jn_th, jt_th, jn_h, jt_h, jn_k, jt_k,
+                wn, wt, bias + rest_v, mu, 0.0, 0.0
+              ]);
+            }
+
+            // 4b. Left/Right world boundaries
+            if (px - rad < min_x || px + rad > max_x) {
+              let nx, ny, pen;
+              if (px - rad < min_x) {
+                nx = 1.0; ny = 0.0; pen = rad - (px - min_x);
+              } else {
+                nx = -1.0; ny = 0.0; pen = rad - (max_x - px);
+              }
+              const tx = ny, ty = -nx;
+              const jn_th = -dy * nx + dx * ny;
+              const jt_th = -dy * tx + dx * ty;
+              const jn_h = h_idx >= 0 ? (-r1y * nx + r1x * ny) : 0.0;
+              const jt_h = h_idx >= 0 ? (-r1y * tx + r1x * ty) : 0.0;
+              const jn_k = k_idx >= 0 ? (-r2y * nx + r2x * ny) : 0.0;
+              const jt_k = k_idx >= 0 ? (-r2y * tx + r2x * ty) : 0.0;
+
+              let wn = inv_m + jn_th * jn_th * inv_It;
+              let wt = inv_m + jt_th * jt_th * inv_It;
+              let vn0 = nx * vx + ny * vy + jn_th * omega;
+              if (h_idx === 0) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd0;
+              } else if (h_idx === 2) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd2;
+              }
+              if (k_idx === 1) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd1;
+              } else if (k_idx === 3) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd3;
+              }
+
+              const pen_eff = pen - slop;
+              let bias = 0.0;
+              if (pen_eff > 0.0) {
+                bias = baumgarte_inv_h * pen_eff;
+                if (bias > max_bias) bias = max_bias;
+              }
+              const rest_v = vn0 < -rest_thresh ? -rest * vn0 : 0.0;
+              contacts.push([
+                pid, h_idx, k_idx, nx, ny, tx, ty,
+                jn_th, jt_th, jn_h, jt_h, jn_k, jt_k,
+                wn, wt, bias + rest_v, 0.2, 0.0, 0.0
+              ]);
+            }
+
+            // 4c. Obstacle AABBs
+            const rad2 = rad * rad;
+            for (let oi = 0; oi < obstacles.length; oi++) {
+              const ob = obstacles[oi];
+              const bx = ob.x, by = ob.y, bx2 = bx + ob.w, by2 = by + ob.h;
+              if (px + rad <= bx || px - rad >= bx2 || py + rad <= by || py - rad >= by2) continue;
+              const cx = clamp(px, bx, bx2);
+              const cy = clamp(py, by, by2);
+              const odx = px - cx;
+              const ody = py - cy;
+              const dist2 = odx * odx + ody * ody;
+              if (dist2 >= rad2) continue;
+              let nx, ny, pen;
+              if (dist2 > 1e-12) {
+                const dist = Math.sqrt(dist2);
+                nx = odx / dist;
+                ny = ody / dist;
+                pen = rad - dist;
+              } else {
+                const dt_face = by2 - py;
+                const dl_face = px - bx;
+                const dr_face = bx2 - px;
+                const db_face = py - by;
+                let dmin = dt_face;
+                nx = 0.0; ny = 1.0; pen = dt_face + rad;
+                if (dl_face < dmin) { dmin = dl_face; nx = -1.0; ny = 0.0; pen = dl_face + rad; }
+                if (dr_face < dmin) { dmin = dr_face; nx = 1.0; ny = 0.0; pen = dr_face + rad; }
+                if (db_face < dmin) { nx = 0.0; ny = -1.0; pen = db_face + rad; }
+              }
+
+              const tx = ny, ty = -nx;
+              const jn_th = -dy * nx + dx * ny;
+              const jt_th = -dy * tx + dx * ty;
+              const jn_h = h_idx >= 0 ? (-r1y * nx + r1x * ny) : 0.0;
+              const jt_h = h_idx >= 0 ? (-r1y * tx + r1x * ty) : 0.0;
+              const jn_k = k_idx >= 0 ? (-r2y * nx + r2x * ny) : 0.0;
+              const jt_k = k_idx >= 0 ? (-r2y * tx + r2x * ty) : 0.0;
+
+              let wn = inv_m + jn_th * jn_th * inv_It;
+              let wt = inv_m + jt_th * jt_th * inv_It;
+              let vn0 = nx * vx + ny * vy + jn_th * omega;
+              if (h_idx === 0) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd0;
+              } else if (h_idx === 2) {
+                wn += jn_h * jn_h * inv_Ih;
+                wt += jt_h * jt_h * inv_Ih;
+                vn0 += jn_h * qd2;
+              }
+              if (k_idx === 1) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd1;
+              } else if (k_idx === 3) {
+                wn += jn_k * jn_k * inv_Ik;
+                wt += jt_k * jt_k * inv_Ik;
+                vn0 += jn_k * qd3;
+              }
+
+              const pen_eff = pen - slop;
+              let bias = 0.0;
+              if (pen_eff > 0.0) {
+                bias = baumgarte_inv_h * pen_eff;
+                if (bias > max_bias) bias = max_bias;
+              }
+              const rest_v = vn0 < -rest_thresh ? -rest * vn0 : 0.0;
+              contacts.push([
+                pid, h_idx, k_idx, nx, ny, tx, ty,
+                jn_th, jt_th, jn_h, jt_h, jn_k, jt_k,
+                wn, wt, bias + rest_v, mu_obs, 0.0, 0.0
+              ]);
+            }
+          }
+
+          // 5. Sequential Impulse Solver
+          if (contacts.length > 0) {
+            for (let it = 0; it < solver_iters; it++) {
+              for (let ci = 0; ci < contacts.length; ci++) {
+                const c = contacts[ci];
+                const h_idx = c[1], k_idx = c[2];
+                const nx = c[3], ny = c[4], tx = c[5], ty = c[6];
+                const jn_th = c[7], jt_th = c[8];
+                const jn_h = c[9], jt_h = c[10];
+                const jn_k = c[11], jt_k = c[12];
+
+                let vn = nx * vx + ny * vy + jn_th * omega;
+                if (h_idx === 0) vn += jn_h * qd0;
+                else if (h_idx === 2) vn += jn_h * qd2;
+                if (k_idx === 1) vn += jn_k * qd1;
+                else if (k_idx === 3) vn += jn_k * qd3;
+
+                const djn = (-vn + c[15]) / c[13];
+                const old_jn = c[17];
+                let new_jn = old_jn + djn;
+                if (new_jn < 0.0) new_jn = 0.0;
+                c[17] = new_jn;
+                const imp_n = new_jn - old_jn;
+
+                vx += inv_m * nx * imp_n;
+                vy += inv_m * ny * imp_n;
+                omega += inv_It * jn_th * imp_n;
+                if (h_idx === 0) qd0 += inv_Ih * jn_h * imp_n;
+                else if (h_idx === 2) qd2 += inv_Ih * jn_h * imp_n;
+                if (k_idx === 1) qd1 += inv_Ik * jn_k * imp_n;
+                else if (k_idx === 3) qd3 += inv_Ik * jn_k * imp_n;
+
+                let vt = tx * vx + ty * vy + jt_th * omega;
+                if (h_idx === 0) vt += jt_h * qd0;
+                else if (h_idx === 2) vt += jt_h * qd2;
+                if (k_idx === 1) vt += jt_k * qd1;
+                else if (k_idx === 3) vt += jt_k * qd3;
+
+                const djt = -vt / c[14];
+                const max_jt = c[16] * new_jn;
+                const old_jt = c[18];
+                const new_jt = clamp(old_jt + djt, -max_jt, max_jt);
+                c[18] = new_jt;
+                const imp_t = new_jt - old_jt;
+
+                vx += inv_m * tx * imp_t;
+                vy += inv_m * ty * imp_t;
+                omega += inv_It * jt_th * imp_t;
+                if (h_idx === 0) qd0 += inv_Ih * jt_h * imp_t;
+                else if (h_idx === 2) qd2 += inv_Ih * jt_h * imp_t;
+                if (k_idx === 1) qd1 += inv_Ik * jt_k * imp_t;
+                else if (k_idx === 3) qd3 += inv_Ik * jt_k * imp_t;
+              }
+            }
+          }
+
+          if (sub === this.substeps - 1) {
+            front_contact = 0.0;
+            rear_contact = 0.0;
+            front_slip = 0.0;
+            rear_slip = 0.0;
+            for (let ci = 0; ci < contacts.length; ci++) {
+              const c = contacts[ci];
+              const pid = c[0];
+              if (pid === 0 && c[17] > 0.0) {
+                const vt = c[5] * vx + c[6] * vy + c[8] * omega + c[10] * qd0 + c[12] * qd1;
+                front_contact = 1.0;
+                if (Math.abs(vt) > Math.abs(front_slip)) front_slip = vt;
+              } else if (pid === 1 && c[17] > 0.0) {
+                const vt = c[5] * vx + c[6] * vy + c[8] * omega + c[10] * qd2 + c[12] * qd3;
+                rear_contact = 1.0;
+                if (Math.abs(vt) > Math.abs(rear_slip)) rear_slip = vt;
+              }
+            }
+          }
+
+          // 6. Position integration + joint limit clamp
+          x += h * vx;
+          y += h * vy;
+          theta += h * omega;
+          q0 += h * qd0;
+          q1 += h * qd1;
+          q2 += h * qd2;
+          q3 += h * qd3;
+
+          if (q0 < q_min0) { q0 = q_min0; if (qd0 < 0.0) qd0 = 0.0; }
+          else if (q0 > q_max0) { q0 = q_max0; if (qd0 > 0.0) qd0 = 0.0; }
+
+          if (q1 < q_min1) { q1 = q_min1; if (qd1 < 0.0) qd1 = 0.0; }
+          else if (q1 > q_max1) { q1 = q_max1; if (qd1 > 0.0) qd1 = 0.0; }
+
+          if (q2 < q_min2) { q2 = q_min2; if (qd2 < 0.0) qd2 = 0.0; }
+          else if (q2 > q_max2) { q2 = q_max2; if (qd2 > 0.0) qd2 = 0.0; }
+
+          if (q3 < q_min3) { q3 = q_min3; if (qd3 < 0.0) qd3 = 0.0; }
+          else if (q3 > q_max3) { q3 = q_max3; if (qd3 > 0.0) qd3 = 0.0; }
+
+          gear_angle += h * (2.4 * vx + 0.35 * (Math.abs(qd0) + Math.abs(qd2)));
+        }
+
+        while (theta > Math.PI) theta -= TWO_PI;
+        while (theta <= -Math.PI) theta += TWO_PI;
+
+        const ax_w = (vx - vx_prev) / this.dt;
+        const ay_w = (vy - vy_prev) / this.dt + g_eff;
+        const sct_end = detSinCos(theta);
+        const st_end = sct_end[0], ct_end = sct_end[1];
+        const inv_g0 = 1.0 / this.gravity;
+        this.imu_ax = clamp((ax_w * ct_end + ay_w * st_end) * inv_g0, -6.0, 6.0);
+        this.imu_ay = clamp((-ax_w * st_end + ay_w * ct_end) * inv_g0, -6.0, 6.0);
+
+        this.x = x; this.y = y; this.theta = theta;
+        this.q0 = q0; this.q1 = q1; this.q2 = q2; this.q3 = q3;
+        this.vx = vx; this.vy = vy; this.omega = omega;
+        this.qd0 = qd0; this.qd1 = qd1; this.qd2 = qd2; this.qd3 = qd3;
+        this.gear_angle = gear_angle;
+        this.front_contact = front_contact;
+        this.rear_contact = rear_contact;
+        this.front_slip = front_slip;
+        this.rear_slip = rear_slip;
+        this.step_count += 1;
+
+        let ate_food = false;
+        const f_dx = this.food_x - x;
+        const f_dy = this.food_y - y;
+        if (f_dx * f_dx + f_dy * f_dy <= this.food_radius * this.food_radius) {
+          this.food_eaten += 1;
+          ate_food = true;
+          this._respawnFood();
+        }
+
+        const dx_step = x - x_prev;
+        const reward = this.mode === "obstacle_course"
+          ? dx_step - 0.002 * Math.abs(theta) + (ate_food ? 1.0 : 0.0)
+          : (ate_food ? 1.5 : 0.0) - 0.002 * Math.abs(theta);
+
+        return {
+          obs: this.getObs(),
+          reward: reward,
+          done: false,
+          info: {
+            step: this.step_count,
+            x: x, y: y, theta: theta, vx: vx,
+            ate_food: ate_food,
+            food_eaten: this.food_eaten,
+            front_contact: front_contact,
+            rear_contact: rear_contact,
+            front_slip: front_slip,
+            rear_slip: rear_slip,
+            shock_triggered: shockTriggered,
+            mutation: this.mutation.name
+          }
+        };
+      }
+
+      _surfaceHeightAt(wx) {
+        let h_max = 0.0;
+        for (let i = 0; i < this.obstacles.length; i++) {
+          const ob = this.obstacles[i];
+          if (wx >= ob.x && wx <= ob.x + ob.w) {
+            const top = ob.y + ob.h;
+            if (top > h_max) h_max = top;
+          }
+        }
+        return h_max;
+      }
+
+      getObs() {
+        const sct = detSinCos(this.theta);
+        const obs = [
+          this.y,
+          this.vx,
+          this.vy,
+          sct[0],
+          sct[1],
+          this.omega,
+          this.imu_ax,
+          this.imu_ay,
+          (this.q0 - this.q_center[0]) / this.q_half[0],
+          (this.q1 - this.q_center[1]) / this.q_half[1],
+          (this.q2 - this.q_center[2]) / this.q_half[2],
+          (this.q3 - this.q_center[3]) / this.q_half[3],
+          this.qd0 * 0.1,
+          this.qd1 * 0.1,
+          this.qd2 * 0.1,
+          this.qd3 * 0.1,
+          this.front_contact,
+          this.rear_contact,
+          clamp(this.front_slip, -5.0, 5.0) * 0.2,
+          clamp(this.rear_slip, -5.0, 5.0) * 0.2,
+          clamp((this.food_x - this.x) * 0.2, -1.0, 1.0),
+          clamp((this.food_y - this.y) / 3.0, -1.0, 1.0)
+        ];
+        for (let i = 0; i < this.scan_offsets.length; i++) {
+          obs.push(clamp(this._surfaceHeightAt(this.x + this.scan_offsets[i]) * 0.5, 0.0, 1.0));
+        }
+        return obs;
+      }
+
+      getStateVector() {
+        return [
+          this.x, this.y, this.theta,
+          this.q0, this.q1, this.q2, this.q3,
+          this.vx, this.vy, this.omega,
+          this.qd0, this.qd1, this.qd2, this.qd3
+        ];
+      }
+
+      getKinematics() {
+        const sct = detSinCos(this.theta);
+        const st = sct[0], ct = sct[1];
+        const fhx = this.x + this.hip_fx * ct - this.hip_fy * st;
+        const fhy = this.y + this.hip_fx * st + this.hip_fy * ct;
+        const rhx = this.x + this.hip_rx * ct - this.hip_ry * st;
+        const rhy = this.y + this.hip_rx * st + this.hip_ry * ct;
+        const a1_f = this.theta - HALF_PI + this.q0;
+        const a2_f = a1_f + this.q1;
+        const a1_r = this.theta - HALF_PI + this.q2;
+        const a2_r = a1_r + this.q3;
+        const sc1_f = detSinCos(a1_f), sc2_f = detSinCos(a2_f);
+        const sc1_r = detSinCos(a1_r), sc2_r = detSinCos(a2_r);
+        const fkx = fhx + this.L1 * sc1_f[1];
+        const fky = fhy + this.L1 * sc1_f[0];
+        const ffx = fkx + this.L2 * sc2_f[1];
+        const ffy = fky + this.L2 * sc2_f[0];
+        const rkx = rhx + this.L1 * sc1_r[1];
+        const rky = rhy + this.L1 * sc1_r[0];
+        const rfx = rkx + this.L2 * sc2_r[1];
+        const rfy = rky + this.L2 * sc2_r[0];
+        return {
+          torso: [this.x, this.y],
+          front_hip: [fhx, fhy],
+          front_knee: [fkx, fky],
+          front_foot: [ffx, ffy],
+          rear_hip: [rhx, rhy],
+          rear_knee: [rkx, rky],
+          rear_foot: [rfx, rfy]
+        };
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Parity Verification Runner (used by Headless Chrome cross-check)
+    // ------------------------------------------------------------------
+    function runParitySuite(scenarios) {
+      const cpg = new CPGController(SPEC);
+      const results = [];
+      for (let i = 0; i < scenarios.length; i++) {
+        const sc = scenarios[i];
+        const world = new PhysWorld({
+          mode: sc.mode || "obstacle_course",
+          mutation: sc.mutation || "standard",
+          weakened_limb: sc.weakened_limb || "front",
+          schedule: sc.schedule || [],
+          seed: sc.seed !== undefined ? sc.seed : 42,
+          spec: SPEC
+        });
+        if (Array.isArray(sc.ice_paint)) {
+          for (let j = 0; j < sc.ice_paint.length; j++) {
+            world.paintIce(sc.ice_paint[j], true, 0);
+          }
+        }
+        if (Array.isArray(sc.extra_obstacles)) {
+          for (let j = 0; j < sc.extra_obstacles.length; j++) {
+            const ob = sc.extra_obstacles[j];
+            world.addObstacle(ob.x, ob.y, ob.w, ob.h);
+          }
+        }
+        let obs = world.getObs();
+        const steps = Number(sc.steps || 1000);
+        for (let s = 0; s < steps; s++) {
+          let act;
+          if (sc.controller === "open_loop") {
+            const t = s * world.dt;
+            act = [
+              0.35 * detSinCos(2.1 * t)[0] + 0.12 * detSinCos(5.3 * t)[1],
+              -0.30 + 0.40 * detSinCos(2.7 * t)[1],
+              0.35 * detSinCos(2.1 * t + 1.8)[0] - 0.10 * detSinCos(4.7 * t)[0],
+              0.30 + 0.40 * detSinCos(2.7 * t + 0.9)[0]
+            ];
+          } else {
+            act = cpg.act(obs, s);
+          }
+          const res = world.step(act);
+          obs = res.obs;
+        }
+        results.push({
+          name: sc.name,
+          steps: steps,
+          state: world.getStateVector(),
+          obs: obs,
+          food_x: world.food_x,
+          food_y: world.food_y,
+          food_eaten: world.food_eaten,
+          gear_angle: world.gear_angle,
+          mutation: world.mutation.name
+        });
+      }
+      return { schema_version: SPEC.schema_version, results: results };
+    }
+
+    window.HagurumaPhys = {
+      SPEC: SPEC,
+      PhysWorld: PhysWorld,
+      CPGController: CPGController,
+      makeMutation: makeMutation,
+      composeMutations: composeMutations,
+      runParitySuite: runParitySuite
+    };
+
+    // Check if invoked in automated Headless Chrome parity test mode
+    const inlinePayloadEl = document.getElementById("parity-payload");
+    const urlParams = new URLSearchParams(window.location.search);
+    if (inlinePayloadEl && inlinePayloadEl.textContent.trim().length > 0) {
+      try {
+        const scenarios = JSON.parse(inlinePayloadEl.textContent);
+        const out = runParitySuite(scenarios);
+        document.getElementById("parity-output").textContent = JSON.stringify(out);
+        document.body.setAttribute("data-parity-done", "1");
+      } catch (err) {
+        recordError("Inline parity run error: " + err);
+        document.body.setAttribute("data-parity-done", "error");
+      }
+    } else if (urlParams.get("parity_test") === "1") {
+      const payloadUrl = urlParams.get("payload_url") || "/parity_payload.json";
+      fetch(payloadUrl)
+        .then((r) => r.json())
+        .then((scenarios) => {
+          const out = runParitySuite(scenarios);
+          document.getElementById("parity-output").textContent = JSON.stringify(out);
+          document.body.setAttribute("data-parity-done", "1");
+        })
+        .catch((err) => {
+          recordError("Parity fetch/run error: " + err);
+          document.body.setAttribute("data-parity-done", "error");
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Interactive 60FPS Canvas Sandbox App
+    // ------------------------------------------------------------------
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+    const sparkCanvas = document.getElementById("sparkCanvas");
+    const sctx = sparkCanvas.getContext("2d");
+
+    const world = new PhysWorld({ mode: "obstacle_course", mutation: "standard", seed: 42 });
+    const cpg = new CPGController(SPEC);
+
+    const uiState = {
+      playing: true,
+      tool: "ice",
+      ctrlMode: "cpg",
+      showRays: true,
+      camX: 0.0,
+      mouseDown: false,
+      mouseButton: 0,
+      lastIceX: null,
+      hoverWorld: null,
+      particles: [],
+      vxHistory: [],
+      slipHistory: [],
+      shockMarks: [],
+      shockCycleIdx: 0,
+      frameCount: 0,
+      fpsSmoothed: 60.0,
+      lastFrameTs: performance.now(),
+      accumTime: 0.0
+    };
+
+    const SHOCK_SEQUENCE = [
+      { label: "🧊 氷床 (ice_floor)", mut: "ice_floor" },
+      { label: "🧊+⚠ 複合変異 (ice_floor+limb_weakened)", mut: "ice_floor+limb_weakened" },
+      { label: "🪨+🔀 複合変異 (heavy_gravity+actuator_swap)", mut: "heavy_gravity+actuator_swap" },
+      { label: "🌙 低重力 (low_gravity)", mut: "low_gravity" },
+      { label: "✅ 標準復帰 (standard)", mut: "standard" }
+    ];
+
+    const TOOL_HINTS = {
+      ice: "🧊 左ドラッグで床に氷を塗る（Shift/右ドラッグで氷を消去）",
+      wall: "🧱 左クリックで壁ブロック設置（右クリックでブロック削除）",
+      food: "🍓 左クリック / ドラッグで餌 (目標点) を好きな場所へ移動",
+      erase_wall: "🗑 壁ブロックをクリックすると削除できます"
+    };
+
+    // Coordinate transforms (meters <-> CSS pixels)
+    function getPxPerM(w) {
+      return Math.max(72, Math.min(122, Math.round(w * 0.145)));
+    }
+    function getCanvasDims() {
+      const rect = canvas.getBoundingClientRect();
+      return { w: Math.max(320, rect.width || 960), h: Math.max(200, rect.height || 540) };
+    }
+    function worldToScreen(wx, wy, w, h) {
+      const pxPerM = getPxPerM(w);
+      const groundY = h * 0.77;
+      const sx = w * 0.28 + (wx - uiState.camX) * pxPerM;
+      const sy = groundY - wy * pxPerM;
+      return [sx, sy];
+    }
+    function screenToWorld(sx, sy, w, h) {
+      const pxPerM = getPxPerM(w);
+      const groundY = h * 0.77;
+      const wx = uiState.camX + (sx - w * 0.28) / pxPerM;
+      const wy = (groundY - sy) / pxPerM;
+      return [wx, wy];
+    }
+
+    function spawnParticles(wx, wy, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * TWO_PI;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        uiState.particles.push({
+          x: wx, y: wy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd + 0.5,
+          life: 1.0,
+          color: color,
+          r: 2 + Math.random() * 2.5
+        });
+      }
+      if (uiState.particles.length > 140) uiState.particles.splice(0, uiState.particles.length - 140);
+    }
+
+    function syncMutationControlsFromWorld() {
+      const m = world.mutation;
+      document.getElementById("activeMutPill").textContent = "MUTATION: " + m.name;
+      const pill = document.getElementById("activeMutPill");
+      pill.className = "pill " + (m.name === "standard" ? "emerald" : (m.components.length > 1 ? "rose" : "brass"));
+
+      const selG = document.getElementById("selGravity");
+      if (m.gravity_scale < 0.7) selG.value = "low_gravity";
+      else if (m.gravity_scale > 1.3) selG.value = "heavy_gravity";
+      else selG.value = "standard";
+
+      document.getElementById("chkIce").checked = m.global_ice;
+      const isWeak = m.front_torque_scale < 0.9 || m.rear_torque_scale < 0.9;
+      document.getElementById("chkWeak").checked = isWeak;
+      if (m.rear_torque_scale < 0.9 && m.front_torque_scale >= 0.9) {
+        document.getElementById("selWeakLimb").value = "rear";
+      } else if (m.front_torque_scale < 0.9) {
+        document.getElementById("selWeakLimb").value = "front";
+      }
+      document.getElementById("chkSwap").checked = m.actuator_swap;
+
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        const p = btn.getAttribute("data-preset");
+        const active = (m.name === p) || (p === "limb_weakened" && m.name === "limb_weakened_rear");
+        btn.classList.toggle("active-emerald", active && p === "standard");
+        btn.classList.toggle("active", active && p !== "standard");
+      });
+    }
+
+    function applyCompoundFromToggles(logPrefix) {
+      const parts = [];
+      const grav = document.getElementById("selGravity").value;
+      if (grav !== "standard") parts.push(grav);
+      if (document.getElementById("chkIce").checked) parts.push("ice_floor");
+      const limb = document.getElementById("selWeakLimb").value;
+      if (document.getElementById("chkWeak").checked) parts.push("limb_weakened");
+      if (document.getElementById("chkSwap").checked) parts.push("actuator_swap");
+      const cfg = composeMutations(parts.length ? parts : ["standard"], limb, SPEC);
+      world.setMutation(cfg, limb);
+      uiState.shockMarks.push(uiState.vxHistory.length);
+      syncMutationControlsFromWorld();
+      document.getElementById("shockLog").textContent =
+        (logPrefix || "Mutated") + " @ step " + world.step_count + " -> " + world.mutation.name;
+    }
+
+    function stepSimulationOnce() {
+      const obs = world.getObs();
+      let act;
+      if (uiState.ctrlMode === "cpg") {
+        act = cpg.act(obs, world.step_count);
+      } else {
+        act = [
+          Number(document.getElementById("sl0").value),
+          Number(document.getElementById("sl1").value),
+          Number(document.getElementById("sl2").value),
+          Number(document.getElementById("sl3").value)
+        ];
+      }
+      const res = world.step(act);
+      const info = res.info;
+
+      // Telemetry history
+      uiState.vxHistory.push(info.vx);
+      const slipMag = Math.abs(info.front_slip) + Math.abs(info.rear_slip);
+      uiState.slipHistory.push(slipMag);
+      if (uiState.vxHistory.length > 220) {
+        uiState.vxHistory.shift();
+        uiState.slipHistory.shift();
+        for (let i = uiState.shockMarks.length - 1; i >= 0; i--) {
+          uiState.shockMarks[i] -= 1;
+          if (uiState.shockMarks[i] < 0) uiState.shockMarks.splice(i, 1);
+        }
+      }
+
+      // Visual feedback particles
+      const kin = world.getKinematics();
+      if (info.front_contact > 0.5 && Math.abs(info.front_slip) > 0.35) {
+        spawnParticles(kin.front_foot[0], kin.front_foot[1] - world.foot_r, "#7dd3fc", 2, 1.3);
+      }
+      if (info.rear_contact > 0.5 && Math.abs(info.rear_slip) > 0.35) {
+        spawnParticles(kin.rear_foot[0], kin.rear_foot[1] - world.foot_r, "#7dd3fc", 2, 1.3);
+      }
+      if (info.ate_food) {
+        spawnParticles(world.x, world.y + 0.15, "#34d399", 18, 2.8);
+      }
+    }
+
+    function drawGear(c, cx, cy, rOuter, rInner, teeth, angle, fillStyle, strokeStyle) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(angle);
+      c.beginPath();
+      const step = TWO_PI / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.22;
+        const a2 = a0 + step * 0.45;
+        const a3 = a0 + step * 0.72;
+        if (i === 0) c.moveTo(Math.cos(a0) * rInner, Math.sin(a0) * rInner);
+        else c.lineTo(Math.cos(a0) * rInner, Math.sin(a0) * rInner);
+        c.lineTo(Math.cos(a1) * rOuter, Math.sin(a1) * rOuter);
+        c.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+        c.lineTo(Math.cos(a3) * rInner, Math.sin(a3) * rInner);
+      }
+      c.closePath();
+      c.fillStyle = fillStyle;
+      c.fill();
+      c.lineWidth = 1.6;
+      c.strokeStyle = strokeStyle;
+      c.stroke();
+
+      // Hub hole
+      c.beginPath();
+      c.arc(0, 0, rInner * 0.42, 0, TWO_PI);
+      c.fillStyle = "#0b101b";
+      c.fill();
+      c.strokeStyle = strokeStyle;
+      c.stroke();
+      c.restore();
+    }
+
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function renderScene() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dims = getCanvasDims();
+      const W = dims.w, H = dims.h;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Smooth camera tracking
+      uiState.camX += (world.x - uiState.camX) * 0.10;
+
+      // Sky gradient (subtle tint by gravity mutation)
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (world.mutation.gravity_scale < 0.7) {
+        bgGrad.addColorStop(0, "#0b1228");
+        bgGrad.addColorStop(1, "#132347");
+      } else if (world.mutation.gravity_scale > 1.3) {
+        bgGrad.addColorStop(0, "#190f18");
+        bgGrad.addColorStop(1, "#1c1726");
+      } else {
+        bgGrad.addColorStop(0, "#080e1a");
+        bgGrad.addColorStop(1, "#101b30");
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const groundY = H * 0.77;
+      const pxPerM = getPxPerM(W);
+      const scale = pxPerM / 122;
+
+      // Subtle parallax background gears
+      ctx.save();
+      ctx.globalAlpha = 0.06;
+      const bgStep = 360;
+      const bgStart = Math.floor((uiState.camX * 35) / bgStep) * bgStep;
+      for (let gx = bgStart - bgStep; gx <= bgStart + W + bgStep; gx += bgStep) {
+        const sx = gx - uiState.camX * 35;
+        drawGear(ctx, sx, groundY - 190 * scale, 74 * scale, 58 * scale, 12, uiState.camX * 0.25, "#38bdf8", "#38bdf8");
+        drawGear(ctx, sx + 125 * scale, groundY - 135 * scale, 48 * scale, 36 * scale, 9, -uiState.camX * 0.4, "#f59e0b", "#f59e0b");
+      }
+      ctx.restore();
+
+      // World meter vertical grid lines
+      const minVisX = Math.floor(uiState.camX - W / pxPerM) - 1;
+      const maxVisX = Math.ceil(uiState.camX + W / pxPerM) + 1;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.fillStyle = "rgba(157, 176, 209, 0.72)";
+      for (let mx = minVisX; mx <= maxVisX; mx++) {
+        const pt = worldToScreen(mx, 0, W, H);
+        ctx.beginPath();
+        ctx.moveTo(pt[0], 0);
+        ctx.lineTo(pt[0], groundY);
+        ctx.stroke();
+        if (mx % 2 === 0) {
+          ctx.fillText(mx + "m", pt[0] + 4, groundY + 18);
+        }
+      }
+
+      // Ground subsoil
+      ctx.fillStyle = "#0e1726";
+      ctx.fillRect(0, groundY, W, H - groundY);
+
+      // Floor surface cells (normal vs ice)
+      for (let ci = 0; ci < world.num_cells; ci++) {
+        const cx0 = world.min_x + ci * world.cell_size;
+        const cx1 = cx0 + world.cell_size;
+        const p0 = worldToScreen(cx0, 0, W, H);
+        const p1 = worldToScreen(cx1, 0, W, H);
+        if (p1[0] < -10 || p0[0] > W + 10) continue;
+        const isIce = world.mutation.global_ice || world.ice_cells[ci] !== 0;
+        const cw = p1[0] - p0[0] + 0.6;
+        if (isIce) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.42)";
+          ctx.fillRect(p0[0], groundY, cw, 11);
+          ctx.fillStyle = "#7dd3fc";
+          ctx.fillRect(p0[0], groundY, cw, 3);
+          // Ice specular streak
+          ctx.strokeStyle = "rgba(224, 242, 254, 0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(p0[0] + cw * 0.25, groundY + 9);
+          ctx.lineTo(p0[0] + cw * 0.55, groundY + 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#1f2e47";
+          ctx.fillRect(p0[0], groundY, cw, 8);
+          ctx.fillStyle = "#334b72";
+          ctx.fillRect(p0[0], groundY, cw, 2.5);
+        }
+      }
+
+      // World boundary markers
+      [world.min_x, world.max_x].forEach((bx) => {
+        const bp = worldToScreen(bx, 0, W, H);
+        if (bp[0] >= -20 && bp[0] <= W + 20) {
+          ctx.strokeStyle = "rgba(251, 113, 133, 0.6)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(bp[0], groundY);
+          ctx.lineTo(bp[0], groundY - 220);
+          ctx.stroke();
+        }
+      });
+
+      // Obstacle blocks
+      for (let i = 0; i < world.obstacles.length; i++) {
+        const ob = world.obstacles[i];
+        const tl = worldToScreen(ob.x, ob.y + ob.h, W, H);
+        const br = worldToScreen(ob.x + ob.w, ob.y, W, H);
+        const bw = br[0] - tl[0];
+        const bh = br[1] - tl[1];
+        if (br[0] < -20 || tl[0] > W + 20) continue;
+
+        ctx.fillStyle = world.mutation.global_ice ? "#1d4566" : "#25344f";
+        ctx.strokeStyle = world.mutation.global_ice ? "#7dd3fc" : "#4b658f";
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(tl[0], tl[1], bw, bh);
+        ctx.strokeRect(tl[0], tl[1], bw, bh);
+
+        // Top highlight strip
+        ctx.fillStyle = world.mutation.global_ice ? "#bae6fd" : "#6482b3";
+        ctx.fillRect(tl[0], tl[1], bw, Math.min(3.5, bh));
+      }
+
+      // Hover preview for Wall / Ice tools
+      if (uiState.hoverWorld) {
+        const hw = uiState.hoverWorld;
+        if (uiState.tool === "wall") {
+          const bw = 0.65, bh = 0.24;
+          const bx = hw[0] - bw * 0.5;
+          const by = Math.max(0.0, hw[1] - bh * 0.5);
+          const tl = worldToScreen(bx, by + bh, W, H);
+          const br = worldToScreen(bx + bw, by, W, H);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
+          ctx.strokeRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
+          ctx.restore();
+        } else if (uiState.tool === "ice") {
+          const ci = Math.floor((hw[0] - world.min_x) / world.cell_size);
+          if (ci >= 0 && ci < world.num_cells) {
+            const cx0 = world.min_x + ci * world.cell_size;
+            const p0 = worldToScreen(cx0, 0, W, H);
+            const p1 = worldToScreen(cx0 + world.cell_size, 0, W, H);
+            ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+            ctx.fillRect(p0[0], groundY - 4, p1[0] - p0[0], 14);
+          }
+        }
+      }
+
+      // Optional local terrain scan rays
+      if (uiState.showRays) {
+        const obs = world.getObs();
+        const tp = worldToScreen(world.x, world.y, W, H);
+        ctx.save();
+        for (let i = 0; i < world.scan_offsets.length; i++) {
+          const sx_w = world.x + world.scan_offsets[i];
+          const sy_w = obs[22 + i] * 2.0;
+          const sp = worldToScreen(sx_w, sy_w, W, H);
+          ctx.strokeStyle = sy_w > 0.005 ? "rgba(245, 158, 11, 0.55)" : "rgba(56, 189, 248, 0.25)";
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(tp[0], tp[1]);
+          ctx.lineTo(sp[0], sp[1]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = sy_w > 0.005 ? "#fbbf24" : "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(sp[0], sp[1], 3.2, 0, TWO_PI);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Food / Goal target (floating gear-berry)
+      const bob = Math.sin(performance.now() * 0.005) * 0.04;
+      const fp = worldToScreen(world.food_x, world.food_y + bob, W, H);
+      if (fp[0] >= -30 && fp[0] <= W + 30) {
+        ctx.save();
+        const grad = ctx.createRadialGradient(fp[0], fp[1], 3, fp[0], fp[1], 28);
+        grad.addColorStop(0, "rgba(52, 211, 153, 0.95)");
+        grad.addColorStop(0.5, "rgba(52, 211, 153, 0.28)");
+        grad.addColorStop(1, "rgba(52, 211, 153, 0.0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(fp[0], fp[1], 28, 0, TWO_PI);
+        ctx.fill();
+
+        drawGear(ctx, fp[0], fp[1], 13, 9, 6, performance.now() * 0.002, "#34d399", "#d1fae5");
+        ctx.restore();
+      } else {
+        // Off-screen target pointer
+        const isRight = fp[0] > W;
+        const ax = isRight ? W - 26 : 26;
+        const ay = clamp(fp[1], 40, groundY - 40);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 12px ui-monospace, monospace";
+        ctx.fillText(isRight ? "FOOD ▶" : "◀ FOOD", isRight ? ax - 42 : ax - 14, ay);
+      }
+
+      // Draw Haguruma-chan (rear leg -> torso+gear+eyes -> front leg)
+      const kin = world.getKinematics();
+      const pTorso = worldToScreen(kin.torso[0], kin.torso[1], W, H);
+      const pFH = worldToScreen(kin.front_hip[0], kin.front_hip[1], W, H);
+      const pFK = worldToScreen(kin.front_knee[0], kin.front_knee[1], W, H);
+      const pFF = worldToScreen(kin.front_foot[0], kin.front_foot[1], W, H);
+      const pRH = worldToScreen(kin.rear_hip[0], kin.rear_hip[1], W, H);
+      const pRK = worldToScreen(kin.rear_knee[0], kin.rear_knee[1], W, H);
+      const pRF = worldToScreen(kin.rear_foot[0], kin.rear_foot[1], W, H);
+
+      const frontWeak = world.mutation.front_torque_scale < 0.9;
+      const rearWeak = world.mutation.rear_torque_scale < 0.9;
+
+      function drawLeg(pH, pK, pF, isFront, isWeak, inContact, slipVal) {
+        const limbColor = isWeak ? "#fb7185" : (isFront ? "#f59e0b" : "#94a3b8");
+        const shinColor = isWeak ? "#fda4af" : (isFront ? "#fbbf24" : "#cbd5e1");
+
+        // Thigh link
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#0b101b";
+        ctx.lineWidth = 13 * scale;
+        ctx.beginPath(); ctx.moveTo(pH[0], pH[1]); ctx.lineTo(pK[0], pK[1]); ctx.stroke();
+        ctx.strokeStyle = limbColor;
+        ctx.lineWidth = 8.5 * scale;
+        ctx.beginPath(); ctx.moveTo(pH[0], pH[1]); ctx.lineTo(pK[0], pK[1]); ctx.stroke();
+
+        // Shin link
+        ctx.strokeStyle = "#0b101b";
+        ctx.lineWidth = 11 * scale;
+        ctx.beginPath(); ctx.moveTo(pK[0], pK[1]); ctx.lineTo(pF[0], pF[1]); ctx.stroke();
+        ctx.strokeStyle = shinColor;
+        ctx.lineWidth = 7 * scale;
+        ctx.beginPath(); ctx.moveTo(pK[0], pK[1]); ctx.lineTo(pF[0], pF[1]); ctx.stroke();
+
+        // Hip & Knee servo hubs
+        [pH, pK].forEach((pt, idx) => {
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], (idx === 0 ? 7.5 : 6) * scale, 0, TWO_PI);
+          ctx.fillStyle = isWeak ? "#be123c" : "#1e293b";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = isWeak ? "#fda4af" : (isFront ? "#fcd34d" : "#94a3b8");
+          ctx.stroke();
+        });
+
+        // Foot pad + contact/slip ring
+        const footRadPx = world.foot_r * pxPerM;
+        ctx.beginPath();
+        ctx.arc(pF[0], pF[1], footRadPx, 0, TWO_PI);
+        ctx.fillStyle = inContact > 0.5 ? (Math.abs(slipVal) > 0.35 ? "#38bdf8" : "#34d399") : "#334155";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#eef3ff";
+        ctx.stroke();
+      }
+
+      // Rear leg behind torso
+      drawLeg(pRH, pRK, pRF, false, rearWeak, world.rear_contact, world.rear_slip);
+
+      // Torso chassis + rotating gear core + cute small eyes
+      ctx.save();
+      ctx.translate(pTorso[0], pTorso[1]);
+      ctx.rotate(-world.theta); // canvas Y is downward, physics theta is CCW
+
+      const tw = (world.torso_hx + world.torso_corner_r) * 2 * pxPerM;
+      const th = (world.torso_hy + world.torso_corner_r) * 2 * pxPerM;
+
+      // Chassis body
+      drawRoundedRect(ctx, -tw * 0.5, -th * 0.5, tw, th, 15 * scale);
+      const bodyGrad = ctx.createLinearGradient(0, -th * 0.5, 0, th * 0.5);
+      bodyGrad.addColorStop(0, "#243452");
+      bodyGrad.addColorStop(1, "#121b2e");
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = world.mutation.actuator_swap ? "#fb7185" : "#f59e0b";
+      ctx.stroke();
+
+      // Inner gear window
+      const winR = world.gear_radius * pxPerM * 1.25;
+      ctx.beginPath();
+      ctx.arc(-8 * scale, 0, winR, 0, TWO_PI);
+      ctx.fillStyle = "#080d17";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+      ctx.stroke();
+
+      // Rotating gear core inside torso!
+      const gearFill = (frontWeak || rearWeak || world.mutation.actuator_swap) ? "#fb7185" : "#f59e0b";
+      const gearStroke = (frontWeak || rearWeak || world.mutation.actuator_swap) ? "#ffe4e6" : "#fde68a";
+      drawGear(ctx, -8 * scale, 0, world.gear_radius * pxPerM * 1.05, world.gear_radius * pxPerM * 0.72, 8, world.gear_angle, gearFill, gearStroke);
+
+      // Small expressive eyes on the front face of torso!
+      const blink = (world.step_count % 210) > 202;
+      const lookDir = (world.food_x >= world.x ? 1.8 : -1.8) * scale;
+      const wide = (Math.abs(world.front_slip) + Math.abs(world.rear_slip)) > 0.55 || Math.abs(world.theta) > 0.45;
+      const eyeXs = [tw * 0.23, tw * 0.36];
+      const eyeY = -th * 0.10;
+      for (let ei = 0; ei < 2; ei++) {
+        const ex = eyeXs[ei];
+        if (blink) {
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ex - 4 * scale, eyeY);
+          ctx.lineTo(ex + 4 * scale, eyeY);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, (wide ? 5.6 : 4.8) * scale, 0, TWO_PI);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + lookDir, eyeY, 2.3 * scale, 0, TWO_PI);
+          ctx.fillStyle = "#0b101b";
+          ctx.fill();
+          // Tiny highlight
+          ctx.beginPath();
+          ctx.arc(ex + lookDir + 0.8 * scale, eyeY - 1.1 * scale, 0.9 * scale, 0, TWO_PI);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+        }
+      }
+
+      // Actuator swap indicator badge on torso
+      if (world.mutation.actuator_swap) {
+        ctx.fillStyle = "#fb7185";
+        ctx.font = "bold 11px ui-monospace, monospace";
+        ctx.fillText("SWAP", -tw * 0.44, -th * 0.5 - 6);
+      }
+      ctx.restore();
+
+      // Front leg in front of torso
+      drawLeg(pFH, pFK, pFF, true, frontWeak, world.front_contact, world.front_slip);
+
+      // Flipped / tipped-over rescue prompt pill above crawler
+      const isFlipped = Math.abs(world.theta) > 1.05;
+      document.getElementById("btnRescue").classList.toggle("active", isFlipped);
+      if (isFlipped) {
+        const pillText = "タップで起こす 🫶";
+        ctx.save();
+        ctx.font = "700 12px Inter, 'Hiragino Sans', 'Noto Sans JP', sans-serif";
+        const padX = 10;
+        const pw = ctx.measureText(pillText).width + padX * 2;
+        const ph = 24;
+        const px = clamp(pTorso[0] - pw * 0.5, 8, W - pw - 8);
+        const py = clamp(pTorso[1] - 42 * scale - ph, 8, H - ph - 8);
+        drawRoundedRect(ctx, px, py, pw, ph, 12);
+        ctx.fillStyle = "rgba(245, 158, 11, 0.92)";
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "#fde68a";
+        ctx.stroke();
+        ctx.fillStyle = "#0b101b";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pillText, px + pw * 0.5, py + ph * 0.5 + 0.5);
+        ctx.restore();
+      }
+
+      // Update & draw particles
+      for (let i = uiState.particles.length - 1; i >= 0; i--) {
+        const pt = uiState.particles[i];
+        pt.x += pt.vx * world.dt;
+        pt.y += pt.vy * world.dt;
+        pt.vy -= 4.5 * world.dt;
+        pt.life -= 0.032;
+        if (pt.life <= 0) {
+          uiState.particles.splice(i, 1);
+          continue;
+        }
+        const sp = worldToScreen(pt.x, pt.y, W, H);
+        ctx.save();
+        ctx.globalAlpha = clamp(pt.life, 0, 1);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(sp[0], sp[1], pt.r, 0, TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render sparkline telemetry
+      renderSparkline();
+
+      // Update HUD text
+      document.getElementById("hudFps").textContent = String(Math.round(uiState.fpsSmoothed));
+      document.getElementById("hudStep").textContent = String(world.step_count);
+      document.getElementById("hudX").textContent = world.x.toFixed(2) + " m";
+      document.getElementById("hudVx").textContent = world.vx.toFixed(2) + " m/s";
+      document.getElementById("hudPitch").textContent = (world.theta * 180.0 / Math.PI).toFixed(1) + "°";
+      const slipNow = Math.abs(world.front_slip) + Math.abs(world.rear_slip);
+      document.getElementById("hudSlip").textContent = slipNow.toFixed(2);
+      document.getElementById("hudFood").textContent = String(world.food_eaten);
+      document.getElementById("hudImu").textContent =
+        "IMU: (" + world.imu_ax.toFixed(2) + "g, " + world.imu_ay.toFixed(2) + "g)";
+
+      uiState.frameCount += 1;
+      document.body.setAttribute("data-canvas-frames", String(uiState.frameCount));
+    }
+
+    function renderSparkline() {
+      const W = sparkCanvas.width, H = sparkCanvas.height;
+      sctx.clearRect(0, 0, W, H);
+      sctx.fillStyle = "#080d17";
+      sctx.fillRect(0, 0, W, H);
+
+      // Midline (vx = 0)
+      sctx.strokeStyle = "rgba(157, 176, 209, 0.2)";
+      sctx.lineWidth = 1;
+      sctx.beginPath();
+      sctx.moveTo(0, H * 0.55);
+      sctx.lineTo(W, H * 0.55);
+      sctx.stroke();
+
+      const n = uiState.vxHistory.length;
+      if (n < 2) return;
+      const dx = W / 220;
+
+      // Shock vertical markers
+      sctx.strokeStyle = "rgba(251, 113, 133, 0.7)";
+      sctx.lineWidth = 1.5;
+      for (let i = 0; i < uiState.shockMarks.length; i++) {
+        const sx = uiState.shockMarks[i] * dx;
+        sctx.beginPath();
+        sctx.moveTo(sx, 0);
+        sctx.lineTo(sx, H);
+        sctx.stroke();
+      }
+
+      // Slip curve (cyan)
+      sctx.strokeStyle = "#38bdf8";
+      sctx.lineWidth = 1.5;
+      sctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = i * dx;
+        const y = H - 4 - clamp(uiState.slipHistory[i] / 2.5, 0, 1) * (H - 8);
+        if (i === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+
+      // Forward velocity curve (emerald)
+      sctx.strokeStyle = "#34d399";
+      sctx.lineWidth = 1.8;
+      sctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = i * dx;
+        const y = H * 0.55 - clamp(uiState.vxHistory[i] / 1.5, -1, 1) * (H * 0.45);
+        if (i === 0) sctx.moveTo(x, y);
+        else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+    }
+
+    // ------------------------------------------------------------------
+    // Mouse & Touch Canvas Intervention
+    // ------------------------------------------------------------------
+    function pointerToWorld(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = ev.clientX - rect.left;
+      const sy = ev.clientY - rect.top;
+      return screenToWorld(sx, sy, rect.width, rect.height);
+    }
+
+    function paintIceLine(x0, x1, isIce) {
+      if (x0 === null || x0 === undefined) {
+        world.paintIce(x1, isIce, 0);
+        return;
+      }
+      const dist = Math.abs(x1 - x0);
+      const steps = Math.max(1, Math.ceil(dist / (world.cell_size * 0.5)));
+      for (let i = 0; i <= steps; i++) {
+        const wx = x0 + (x1 - x0) * (i / steps);
+        world.paintIce(wx, isIce, 0);
+      }
+    }
+
+    function rescueCrawler() {
+      const groundH = Math.max(
+        world._surfaceHeightAt(world.x),
+        world._surfaceHeightAt(world.x - 0.35),
+        world._surfaceHeightAt(world.x + 0.35)
+      );
+      world.y = Math.max(world.y + 0.16, groundH + SPEC.body.init_y + 0.08);
+      world.theta = 0.0;
+      world.vx = 0.0;
+      world.vy = 0.45;
+      world.omega = 0.0;
+      world.q0 = SPEC.body.init_q[0];
+      world.q1 = SPEC.body.init_q[1];
+      world.q2 = SPEC.body.init_q[2];
+      world.q3 = SPEC.body.init_q[3];
+      world.qd0 = 0.0;
+      world.qd1 = 0.0;
+      world.qd2 = 0.0;
+      world.qd3 = 0.0;
+      spawnParticles(world.x, world.y, "#fbbf24", 14, 2.2);
+      document.getElementById("shockLog").textContent =
+        "🫶 起こしてあげた！ @ step " + world.step_count + " (x=" + world.x.toFixed(2) + "m)";
+      renderScene();
+    }
+
+    function applyCanvasTool(ev, isClick) {
+      const pt = pointerToWorld(ev);
+      const wx = pt[0], wy = pt[1];
+      if (!Number.isFinite(wx) || !Number.isFinite(wy)) return;
+      const isRight = ev.button === 2 || (ev.buttons & 2) !== 0;
+
+      if (isClick && !isRight && Math.abs(world.theta) > 1.05 && Math.hypot(wx - world.x, wy - world.y) <= 0.65) {
+        rescueCrawler();
+        uiState.mouseDown = false;
+        uiState.lastIceX = null;
+        return;
+      }
+
+      if (uiState.tool === "ice") {
+        const erase = ev.shiftKey || isRight;
+        paintIceLine(isClick ? null : uiState.lastIceX, wx, !erase);
+        uiState.lastIceX = wx;
+      } else if (uiState.tool === "wall") {
+        if (isRight) {
+          world.removeObstacleAt(wx, wy);
+        } else if (isClick) {
+          const bw = 0.65, bh = 0.24;
+          world.addObstacle(wx - bw * 0.5, Math.max(0.0, wy - bh * 0.5), bw, bh);
+        }
+      } else if (uiState.tool === "erase_wall") {
+        if (isClick) world.removeObstacleAt(wx, wy);
+      } else if (uiState.tool === "food") {
+        world.setFood(wx, Math.max(0.32, wy));
+      }
+      renderScene();
+    }
+
+    canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    canvas.addEventListener("pointerdown", (ev) => {
+      uiState.mouseDown = true;
+      uiState.mouseButton = ev.button;
+      uiState.lastIceX = null;
+      try {
+        if (typeof canvas.setPointerCapture === "function") {
+          canvas.setPointerCapture(ev.pointerId);
+        }
+      } catch (_) {}
+      applyCanvasTool(ev, true);
+    });
+    canvas.addEventListener("pointermove", (ev) => {
+      uiState.hoverWorld = pointerToWorld(ev);
+      if (uiState.mouseDown && (uiState.tool === "ice" || uiState.tool === "food")) {
+        applyCanvasTool(ev, false);
+      }
+    });
+    canvas.addEventListener("pointerup", () => { uiState.mouseDown = false; uiState.lastIceX = null; });
+    canvas.addEventListener("pointercancel", () => { uiState.mouseDown = false; uiState.lastIceX = null; });
+    canvas.addEventListener("pointerleave", () => { uiState.mouseDown = false; uiState.lastIceX = null; uiState.hoverWorld = null; });
+
+    // ------------------------------------------------------------------
+    // UI Button & Control Bindings
+    // ------------------------------------------------------------------
+    document.querySelectorAll("[data-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.tool = btn.getAttribute("data-tool");
+        document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("canvasHint").textContent = TOOL_HINTS[uiState.tool] || "";
+      });
+    });
+
+    document.getElementById("btnRescue").addEventListener("click", () => {
+      rescueCrawler();
+    });
+
+    document.getElementById("btnClearIce").addEventListener("click", () => {
+      world.clearIce();
+      const chkIce = document.getElementById("chkIce");
+      if (chkIce.checked) {
+        chkIce.checked = false;
+        applyCompoundFromToggles("Ice cleared");
+      }
+      renderScene();
+    });
+    document.getElementById("btnResetWalls").addEventListener("click", () => {
+      if (world.mode === "obstacle_course") {
+        world.obstacles = SPEC.course_obstacles.map((ob) => ({ x: ob.x, y: ob.y, w: ob.w, h: ob.h }));
+      } else {
+        world.obstacles = [];
+      }
+      renderScene();
+    });
+    document.getElementById("btnToggleRays").addEventListener("click", (ev) => {
+      uiState.showRays = !uiState.showRays;
+      ev.currentTarget.textContent = "地形スキャン: " + (uiState.showRays ? "ON" : "OFF");
+      ev.currentTarget.classList.toggle("active-cyan", uiState.showRays);
+      renderScene();
+    });
+
+    function switchMode(newMode) {
+      world.reset({ mode: newMode, mutation: world.mutation, seed: 42 });
+      uiState.camX = world.x;
+      uiState.vxHistory = [];
+      uiState.slipHistory = [];
+      uiState.shockMarks = [];
+      uiState.particles = [];
+      uiState.accumTime = 0.0;
+      document.getElementById("btnModeCourse").classList.toggle("active-cyan", newMode === "obstacle_course");
+      document.getElementById("btnModeFood").classList.toggle("active-cyan", newMode === "food_chase");
+      renderScene();
+    }
+    document.getElementById("btnModeCourse").addEventListener("click", () => switchMode("obstacle_course"));
+    document.getElementById("btnModeFood").addEventListener("click", () => switchMode("food_chase"));
+
+    document.getElementById("btnPlayPause").addEventListener("click", (ev) => {
+      uiState.playing = !uiState.playing;
+      uiState.accumTime = 0.0;
+      ev.currentTarget.textContent = uiState.playing ? "⏸ 一時停止" : "▶ 再開";
+      ev.currentTarget.classList.toggle("active-emerald", uiState.playing);
+    });
+    document.getElementById("btnSingleStep").addEventListener("click", () => {
+      uiState.playing = false;
+      uiState.accumTime = 0.0;
+      document.getElementById("btnPlayPause").textContent = "▶ 再開";
+      document.getElementById("btnPlayPause").classList.remove("active-emerald");
+      stepSimulationOnce();
+      renderScene();
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      world.reset({ mode: world.mode, mutation: world.mutation, seed: 42 });
+      uiState.camX = world.x;
+      uiState.vxHistory = [];
+      uiState.slipHistory = [];
+      uiState.shockMarks = [];
+      uiState.particles = [];
+      uiState.accumTime = 0.0;
+      syncMutationControlsFromWorld();
+      renderScene();
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.getAttribute("data-preset");
+        const limb = document.getElementById("selWeakLimb").value;
+        world.setMutation(p, limb);
+        uiState.shockMarks.push(uiState.vxHistory.length);
+        syncMutationControlsFromWorld();
+        document.getElementById("shockLog").textContent =
+          "Preset @ step " + world.step_count + " -> " + world.mutation.name;
+        renderScene();
+      });
+    });
+
+    ["selGravity", "chkIce", "chkWeak", "chkSwap"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => {
+        applyCompoundFromToggles("Compound");
+        renderScene();
+      });
+    });
+    document.getElementById("selWeakLimb").addEventListener("change", () => {
+      const limb = document.getElementById("selWeakLimb").value;
+      world.weakened_limb = limb;
+      if (document.getElementById("chkWeak").checked) {
+        applyCompoundFromToggles("Compound");
+        renderScene();
+      }
+    });
+
+    document.getElementById("btnMidShock").addEventListener("click", () => {
+      const entry = SHOCK_SEQUENCE[uiState.shockCycleIdx % SHOCK_SEQUENCE.length];
+      uiState.shockCycleIdx += 1;
+      const limb = document.getElementById("selWeakLimb").value;
+      world.setMutation(entry.mut, limb);
+      uiState.shockMarks.push(uiState.vxHistory.length);
+      syncMutationControlsFromWorld();
+      document.getElementById("shockLog").textContent =
+        "⚡ SHOCK @ step " + world.step_count + ": " + world.mutation.name;
+      renderScene();
+    });
+
+    document.getElementById("btnCtrlCpg").addEventListener("click", () => {
+      uiState.ctrlMode = "cpg";
+      document.getElementById("btnCtrlCpg").classList.add("active");
+      document.getElementById("btnCtrlManual").classList.remove("active");
+      document.getElementById("manualSliders").style.opacity = "0.55";
+    });
+    document.getElementById("btnCtrlManual").addEventListener("click", () => {
+      uiState.ctrlMode = "manual";
+      document.getElementById("btnCtrlManual").classList.add("active");
+      document.getElementById("btnCtrlCpg").classList.remove("active");
+      document.getElementById("manualSliders").style.opacity = "1.0";
+    });
+
+    for (let i = 0; i < 4; i++) {
+      const sl = document.getElementById("sl" + i);
+      const sv = document.getElementById("sv" + i);
+      sl.addEventListener("input", () => {
+        sv.textContent = Number(sl.value).toFixed(2);
+        if (uiState.ctrlMode !== "manual") {
+          document.getElementById("btnCtrlManual").click();
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 60FPS Fixed-Timestep Animation Loop
+    // ------------------------------------------------------------------
+    syncMutationControlsFromWorld();
+    renderScene();
+
+    function tick(now) {
+      const elapsed = Math.min(0.05, Math.max(0.0, (now - uiState.lastFrameTs) / 1000.0));
+      uiState.lastFrameTs = now;
+      if (elapsed > 0.001) {
+        const instFps = 1.0 / elapsed;
+        uiState.fpsSmoothed = uiState.fpsSmoothed * 0.9 + instFps * 0.1;
+      }
+
+      if (uiState.playing) {
+        uiState.accumTime += elapsed;
+        let subStepsRun = 0;
+        while (uiState.accumTime >= world.dt && subStepsRun < 3) {
+          stepSimulationOnce();
+          uiState.accumTime -= world.dt;
+          subStepsRun += 1;
+        }
+      }
+      renderScene();
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
