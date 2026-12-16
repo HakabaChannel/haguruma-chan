@@ -805,8 +805,25 @@
       </div>
     </section>
 
-    <!-- Stage 2 Live Sandbox & Next Phase -->
+    <!-- Stage 2 Live Sandboxes & Next Phase -->
     <section id="next">
+      <div class="teaser" style="margin-bottom:16px;border-style:solid;border-color:rgba(56, 189, 248, 0.55);background:linear-gradient(135deg, rgba(56, 189, 248, 0.10), rgba(18, 26, 43, 0.96) 50%, rgba(244, 63, 94, 0.08));">
+        <div style="max-width:720px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="pill cyan" data-i18n="m6Badge">STAGE 2 (v2) · M6 LIVE PLAYABLE</span>
+            <span class="pill brass" data-i18n="m6MetricBadge">46.5k Params · 0.56–0.75 ms/step · Python ↔ JS 差 &lt;= 1.6e-6</span>
+          </div>
+          <h2 style="font-size:1.28rem;margin-bottom:6px;" data-i18n="m6Title">M6 ライブ公開：V-JEPA 潜在世界予測 ＆ ブラウザ60FPS「夢オーバーレイ」</h2>
+          <p class="section-desc" data-i18n="m6Desc">
+            ピクセル動画生成なしで、EMAターゲット＋VICReg崩壊防止により 26ch 目標非依存の物理潜在状態を予測。通常歩行時はシアン色の『脳内予測ゴースト』が身体に重なり、氷床ペイント・低/重重力・片脚弱体・アクチュエータ反転の瞬間には赤い驚きスパイク（>=3σ）とズレがリアルタイムで視認できます（学習/評価遷移重複 0/0・標準誤警報率 0.93%–1.00%）。
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+          <a href="demos/M6_dream_overlay_viewer.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="m6OpenBtn">👁 M6 夢オーバーレイを開く (60FPS)</a>
+          <span class="pill emerald" data-i18n="m6Status">M6 完了 → M7 (Flow行動 ＆ デノイズの扇) 解凍</span>
+        </div>
+      </div>
+
       <div class="teaser" style="border-style:solid;border-color:rgba(52, 211, 153, 0.48);background:linear-gradient(135deg, rgba(52, 211, 153, 0.08), rgba(18, 26, 43, 0.96) 50%, rgba(245, 158, 11, 0.08));">
         <div style="max-width:720px;">
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -815,12 +832,12 @@
           </div>
           <h2 style="font-size:1.28rem;margin-bottom:6px;" data-i18n="nextTitle">M5 ライブ公開：ブラウザ60FPSで触れる 2D物理テラリウム（phys_world_v0.2）</h2>
           <p class="section-desc" data-i18n="nextDesc">
-            歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。次は M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）へ進みます。
+            歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。
           </p>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
-          <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="m5OpenBtn">⚙ M5 ライブサンドボックスを開く (60FPS)</a>
-          <span class="pill cyan" data-i18n="nextStatus">M5 完了 → M6 (V-JEPA 夢オーバーレイ) 解凍</span>
+          <a href="demos/M5_live_physics_sandbox.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="m5OpenBtn">⚙ M5 ライブサンドボックスを開く (60FPS)</a>
+          <span class="pill cyan" data-i18n="nextStatus">M5 完了（Python ↔ Chrome JS 完全同期基盤）</span>
         </div>
       </div>
     </section>
@@ -880,12 +897,18 @@
         caveatPill: "HONEST AUDIT · 自己検証で見つかった制約",
         caveatTitle: "Stage 1 の数字を読むときの重要注記",
         caveatFooter: "※これらを隠さず記録した上で、再学習に日数を溶かさず本来の目的である非言語・物理世界（Stage 2）へ進みます。",
+        m6Badge: "STAGE 2 (v2) · M6 LIVE PLAYABLE",
+        m6MetricBadge: "46.5k Params · 0.56–0.75 ms/step · Python ↔ JS 差 <= 1.6e-6",
+        m6Title: "M6 ライブ公開：V-JEPA 潜在世界予測 ＆ ブラウザ60FPS「夢オーバーレイ」",
+        m6Desc: "ピクセル動画生成なしで、EMAターゲット＋VICReg崩壊防止により 26ch 目標非依存の物理潜在状態を予測。通常歩行時はシアン色の『脳内予測ゴースト』が身体に重なり、氷床ペイント・低/重重力・片脚弱体・アクチュエータ反転の瞬間には赤い驚きスパイク（>=3σ）とズレがリアルタイムで視認できます（学習/評価遷移重複 0/0・標準誤警報率 0.93%–1.00%）。",
+        m6OpenBtn: "👁 M6 夢オーバーレイを開く (60FPS)",
+        m6Status: "M6 完了 → M7 (Flow行動 ＆ デノイズの扇) 解凍",
         nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
         m5ParityBadge: "Python ↔ JS 1,000step差 0.000e+00 · 8,500–13,500 steps/s",
         nextTitle: "M5 ライブ公開：ブラウザ60FPSで触れる 2D物理テラリウム（phys_world_v0.2）",
-        nextDesc: "歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。次は M6（V-JEPA潜在予測＋脳内予測ゴースト「夢オーバーレイ」）へ進みます。",
+        nextDesc: "歯車コア胴体＋4自由度2脚クローラーを Python と Vanilla JS の単一スペックで完全同期実装。マウスで氷床ペイント・壁設置・餌移動、さらに6種変異＆複合変異 A+B や途中ショックをリアルタイム投入して CPG/PD 歩行と遊べます。",
         m5OpenBtn: "⚙ M5 ライブサンドボックスを開く (60FPS)",
-        nextStatus: "M5 完了 → M6 (V-JEPA 夢オーバーレイ) 解凍",
+        nextStatus: "M5 完了（Python ↔ Chrome JS 完全同期基盤）",
         footerLeft: "歯車ちゃん (Haguruma-chan) Project — Built on CPU, Forged by Time.",
         toastRepo: "GitHub リポジトリの URL をコピーしました",
         tiers: [
@@ -1072,12 +1095,18 @@
         caveatPill: "HONEST AUDIT · Limitations & Caveats Found",
         caveatTitle: "Important Context Behind Stage 1 Numbers",
         caveatFooter: "Rather than hiding caveats or spending days re-training synthetic logic puzzles, we document them cleanly and move to non-verbal physics & Diffusion in Stage 2.",
+        m6Badge: "STAGE 2 (v2) · M6 LIVE PLAYABLE",
+        m6MetricBadge: "46.5k Params · 0.56–0.75 ms/step · Python ↔ JS diff <= 1.6e-6",
+        m6Title: "M6 Live Now: V-JEPA Latent World Prediction & 60 FPS Dream Overlay",
+        m6Desc: "Zero pixel-video synthesis: EMA target + VICReg collapse prevention predicts 26ch goal-agnostic physical states. Watch the cyan predicted-pose ghost lock onto the body during normal gait, then rip apart with red >=3σ surprise spikes when you paint ice, flip gravity, weaken joints, or swap actuators (0/0 held-out leakage, 0.93%–1.00% FPR).",
+        m6OpenBtn: "👁 Launch M6 Dream Overlay (60 FPS)",
+        m6Status: "M6 Done → M7 (Flow Action & Denoising Fan) Unfrozen",
         nextBadge: "STAGE 2 (v2) · M5 LIVE PLAYABLE",
         m5ParityBadge: "Python ↔ JS 1,000-step diff 0.000e+00 · 8,500–13,500 steps/s",
         nextTitle: "M5 Live Now: 60 FPS Browser-Playable 2D Physics Terrarium (phys_world_v0.2)",
-        nextDesc: "4-DOF gear-core 2-leg crawler running bit-exact physics across Python and Vanilla JS from one shared spec. Paint ice cells, place walls, drag food, trigger mid-episode shocks, and stack A+B compound mutations live with the built-in CPG/PD walker. Next up: M6 (V-JEPA latent predictor & Dream Overlay).",
+        nextDesc: "4-DOF gear-core 2-leg crawler running bit-exact physics across Python and Vanilla JS from one shared spec. Paint ice cells, place walls, drag food, trigger mid-episode shocks, and stack A+B compound mutations live with the built-in CPG/PD walker.",
         m5OpenBtn: "⚙ Launch M5 Live Sandbox (60 FPS)",
-        nextStatus: "M5 Done → M6 (V-JEPA Dream Overlay) Unfrozen",
+        nextStatus: "M5 Done (Bit-Exact Python ↔ Chrome JS Substrate)",
         footerLeft: "Haguruma-chan Project — Built on CPU, Forged by Time.",
         toastRepo: "Copied GitHub repository URL",
         tiers: [
