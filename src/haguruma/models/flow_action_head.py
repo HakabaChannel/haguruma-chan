@@ -75,6 +75,13 @@ def fourier_time_features(t: torch.Tensor) -> torch.Tensor:
     )
 
 
+def _apply_flow_delta_w(u: torch.Tensor, delta_w: Any) -> torch.Tensor:
+    """Apply either M8 ``EmbodiedDeltaW`` flow component or legacy ``DeltaWHook``."""
+    if hasattr(delta_w, "apply_flow_torch"):
+        return delta_w.apply_flow_torch(u)
+    return apply_delta_w(u, delta_w)
+
+
 class FlowActionHead(nn.Module):
     """Lightweight 4-step Conditional Flow Matching / Reflow action-chunk generator."""
 
@@ -175,7 +182,7 @@ class FlowActionHead(nn.Module):
         u2 = self.norm2(h) * (1.0 + 0.5 * torch.tanh(g2)) + 0.5 * torch.tanh(b2)
         d2 = self.block2_out(F.silu(self.block2_in(u2)))
         if delta_w is not None:
-            d2 = d2 + apply_delta_w(u2, delta_w)
+            d2 = d2 + _apply_flow_delta_w(u2, delta_w)
         h = h + d2
 
         return self.out_proj(F.silu(self.out_norm(h)))
@@ -188,6 +195,7 @@ class FlowActionHead(nn.Module):
         x0: torch.Tensor | None = None,
         t_flow: torch.Tensor | None = None,
         is_standardized: bool = False,
+        delta_w: Any = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Compute per-sample Flow Matching MSE `(B,)` and scalar mean loss.
 
@@ -205,7 +213,7 @@ class FlowActionHead(nn.Module):
 
         x_t = (1.0 - t_flow) * x0 + t_flow * x1
         v_target = x1 - x0
-        v_pred = self.velocity(x_t, t_flow, cond)
+        v_pred = self.velocity(x_t, t_flow, cond, delta_w=delta_w)
         per_sample = ((v_pred - v_target) ** 2).mean(dim=-1)
         return per_sample, per_sample.mean()
 

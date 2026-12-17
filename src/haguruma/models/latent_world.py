@@ -58,6 +58,14 @@ POSE_CHANNEL_NAMES: tuple[str, ...] = (
     "q_rear_knee_norm",
 )
 
+# A4 Efference-Copy Reafference Decoder (16 -> 18 continuous inertial/kinematic/friction channels).
+# Explicitly excludes binary contacts [16:18], food [20:22], and terrain scan [22:28] (RISK-13 #4).
+REAFF_CHANNELS: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19)
+REAFF_DIM = len(REAFF_CHANNELS)  # 18
+REAFF_INERTIAL_SLICE = slice(0, 8)
+REAFF_KINEMATIC_SLICE = slice(8, 16)
+REAFF_FRICTION_SLICE = slice(16, 18)
+
 # Sensory-Lipschitz focus channel indices in 52-dim [x_t (0..25), dx_t (26..51)]:
 # Core channels (always included) protect momentum-IMU conservation laws;
 # Auxiliary channels rotate across velocities, joint rates, contacts, slip, and terrain scans.
@@ -228,6 +236,8 @@ class LatentWorldModel(nn.Module):
 
         self.predictor = _FullPredictorBlock(c.latent_dim, c.action_dim, c.hidden_dim)
         self.pose_decoder = _MLPBlock(c.latent_dim, c.pose_hidden_dim, c.pose_dim)
+        # Non-module holder preserves M6 state_dict(), strict=True, and parameter count (INV-4)
+        object.__setattr__(self, "_reaff_holder", [None])
 
         # Cached index tensor for zero-allocation fast forward
         self.register_buffer("_world_idx", torch.tensor(WORLD_OBS_INDICES, dtype=torch.long), persistent=False)
@@ -310,6 +320,15 @@ class LatentWorldModel(nn.Module):
     def decode_pose_detached(self, z: torch.Tensor) -> torch.Tensor:
         """Decode latent state(s) with stop-gradient on z (for detached pose training)."""
         return self.pose_decoder(z.detach())
+
+    @property
+    def reaff_decoder(self) -> "ReafferenceDecoder | None":
+        """Optional attached M8 linear reafference decoder (kept outside M6 state_dict)."""
+        return self._reaff_holder[0]
+
+    def attach_reaff_decoder(self, decoder: "ReafferenceDecoder | None") -> None:
+        """Attach or detach an optional ReafferenceDecoder without mutating M6 state_dict."""
+        self._reaff_holder[0] = decoder
 
     @torch.no_grad()
     def update_ema(self, decay: float | None = None) -> None:
@@ -827,10 +846,174 @@ def _export_predictor_dict(pred: _FullPredictorBlock, sig_digits: int = 7) -> di
     return out
 
 
-def export_browser_weights_dict(model: LatentWorldModel, sig_digits: int = 7) -> dict[str, Any]:
+class ReafferenceDecoder(nn.Module):
+    """Optional detached linear decoder `z_pred (16) -> x_reaff (18)` with Z-whitening (A4)."""
+
+    def __init__(self, latent_dim: int = 16, out_dim: int = REAFF_DIM) -> None:
+        super().__init__()
+        self.latent_dim = int(latent_dim)
+        self.out_dim = int(out_dim)
+        self.linear = nn.Linear(self.latent_dim, self.out_dim)
+        self.register_buffer("res_mean", torch.zeros(self.out_dim, dtype=torch.float32))
+        self.register_buffer("res_std", torch.ones(self.out_dim, dtype=torch.float32))
+        self.register_buffer("_reaff_idx", torch.tensor(REAFF_CHANNELS, dtype=torch.long), persistent=False)
+        self._np_cache_sig: tuple[int, ...] | None = None
+        self._np_cache: dict[str, np.ndarray] | None = None
+
+    def forward(self, z_pred: torch.Tensor) -> torch.Tensor:
+        return self.linear(z_pred.detach().to(torch.float32))
+
+    def compute_exafference(self, z_pred: torch.Tensor, obs_now: torch.Tensor) -> dict[str, torch.Tensor]:
+        """Compute Z-whitened 18-ch exafference and 3 semantic sub-band magnitudes."""
+        x_hat = self.forward(z_pred)
+        x_true = obs_now.index_select(-1, self._reaff_idx).to(torch.float32)
+        e_whitened = (x_true - x_hat - self.res_mean) / self.res_std.clamp(min=1e-4)
+        return {
+            "x_hat": x_hat,
+            "e_exaff": e_whitened,
+            "inertial_rms": torch.sqrt((e_whitened[..., REAFF_INERTIAL_SLICE] ** 2).mean(dim=-1) + 1e-8),
+            "kinematic_rms": torch.sqrt((e_whitened[..., REAFF_KINEMATIC_SLICE] ** 2).mean(dim=-1) + 1e-8),
+            "friction_rms": torch.sqrt((e_whitened[..., REAFF_FRICTION_SLICE] ** 2).mean(dim=-1) + 1e-8),
+            "exaff_rms": torch.sqrt((e_whitened ** 2).mean(dim=-1) + 1e-8),
+        }
+
+    def _sync_np_cache(self) -> dict[str, np.ndarray]:
+        sig = (
+            self.linear.weight._version,
+            self.linear.bias._version,
+            self.res_mean._version,
+            self.res_std._version,
+        )
+        if self._np_cache is None or self._np_cache_sig != sig:
+            res_mean = self.res_mean.detach().cpu().numpy().astype(np.float32, copy=True)
+            res_std = np.maximum(1e-4, self.res_std.detach().cpu().numpy().astype(np.float32, copy=True))
+            inv_std = (1.0 / res_std).astype(np.float32, copy=True)
+            wt = self.linear.weight.detach().cpu().numpy().T.astype(np.float32, copy=True)
+            b = self.linear.bias.detach().cpu().numpy().astype(np.float32, copy=True)
+            self._np_cache = {
+                "wt": wt,
+                "b": b,
+                "res_mean": res_mean,
+                "res_std": res_std,
+                "inv_std": inv_std,
+                "wt_inv": (wt * inv_std[None, :]).astype(np.float32, copy=True),
+                "b_inv": ((b + res_mean) * inv_std).astype(np.float32, copy=True),
+                "idx18": np.asarray(REAFF_CHANNELS, dtype=np.int64),
+                "buf18": np.empty(18, dtype=np.float32),
+            }
+            self._np_cache_sig = sig
+        return self._np_cache
+
+    def exafference_np(self, z_pred_np: np.ndarray, obs_now_np: np.ndarray) -> np.ndarray:
+        """Fast 1-step NumPy Z-whitened 18-ch exafference `(x18 - (z_pred @ W^T + b) - mean) / std`."""
+        c = self._sync_np_cache()
+        zp = z_pred_np if isinstance(z_pred_np, np.ndarray) and z_pred_np.dtype == np.float32 else np.asarray(z_pred_np, dtype=np.float32)
+        ob = obs_now_np if isinstance(obs_now_np, np.ndarray) and obs_now_np.dtype == np.float32 else np.asarray(obs_now_np, dtype=np.float32)
+        if ob.ndim == 1:
+            buf = c["buf18"]
+            buf[:16] = ob[:16]
+            buf[16] = ob[18]
+            buf[17] = ob[19]
+            return buf * c["inv_std"] - (zp @ c["wt_inv"] + c["b_inv"])
+        return ob[..., c["idx18"]] * c["inv_std"] - (zp @ c["wt_inv"] + c["b_inv"])
+
+    def export_weights_dict(self, sig_digits: int = 7) -> dict[str, Any]:
+        return {
+            "latent_dim": self.latent_dim,
+            "out_dim": self.out_dim,
+            "reaff_channels": list(REAFF_CHANNELS),
+            "weight": _round_list(self.linear.weight, sig_digits),
+            "bias": _round_list(self.linear.bias, sig_digits),
+            "res_mean": _round_list(self.res_mean, sig_digits),
+            "res_std": _round_list(self.res_std, sig_digits),
+        }
+
+    @classmethod
+    def from_weights_dict(cls, data: dict[str, Any]) -> "ReafferenceDecoder":
+        dec = cls(latent_dim=int(data["latent_dim"]), out_dim=int(data["out_dim"]))
+        with torch.no_grad():
+            dec.linear.weight.copy_(torch.tensor(data["weight"], dtype=torch.float32))
+            dec.linear.bias.copy_(torch.tensor(data["bias"], dtype=torch.float32))
+            dec.res_mean.copy_(torch.tensor(data["res_mean"], dtype=torch.float32))
+            dec.res_std.copy_(torch.tensor(data["res_std"], dtype=torch.float32))
+        dec.eval()
+        return dec
+
+
+@torch.no_grad()
+def fit_reafference_decoder(
+    model: LatentWorldModel,
+    obs_episodes: Sequence[np.ndarray],
+    act_episodes: Sequence[np.ndarray],
+    *,
+    ridge: float = 1e-2,
+    calib_split: float = 0.25,
+) -> tuple[ReafferenceDecoder, dict[str, Any]]:
+    """Fit detached linear `ReafferenceDecoder (16->18)` strictly on standard-physics transitions."""
+    model.eval()
+    zs_list: list[torch.Tensor] = []
+    ys_list: list[torch.Tensor] = []
+    idx18 = torch.tensor(REAFF_CHANNELS, dtype=torch.long)
+
+    for obs_ep, act_ep in zip(obs_episodes, act_episodes):
+        obs_t = torch.as_tensor(obs_ep, dtype=torch.float32)
+        act_t = torch.as_tensor(act_ep, dtype=torch.float32).clamp(-1.0, 1.0)
+        n_steps = min(obs_t.shape[0] - 2, act_t.shape[0] - 1)
+        if n_steps <= 0:
+            continue
+        z_prev = model.encode(obs_t[1 : 1 + n_steps], obs_t[0:n_steps]).detach()
+        z_pred = model.predict_next(z_prev, act_t[1 : 1 + n_steps]).detach()
+        y_18 = obs_t[2 : 2 + n_steps].index_select(-1, idx18)
+        zs_list.append(z_pred)
+        ys_list.append(y_18)
+
+    if not zs_list:
+        raise ValueError("No valid transitions provided to fit_reafference_decoder")
+
+    z_all = torch.cat(zs_list, dim=0)
+    y_all = torch.cat(ys_list, dim=0)
+    n_tot = z_all.shape[0]
+    n_cal = max(64, min(n_tot // 2, int(round(n_tot * calib_split))))
+    z_tr, y_tr = z_all[:-n_cal], y_all[:-n_cal]
+    z_cal, y_cal = z_all[-n_cal:], y_all[-n_cal:]
+
+    ones = torch.ones((z_tr.shape[0], 1), dtype=torch.float32)
+    x_aug = torch.cat([z_tr, ones], dim=-1)  # (N, 17)
+    xtx = x_aug.T @ x_aug
+    reg_diag = torch.full((x_aug.shape[1],), float(ridge), dtype=torch.float32)
+    reg_diag[-1] = 1e-6  # minimal penalty on bias
+    wb = torch.linalg.solve(xtx + torch.diag(reg_diag), x_aug.T @ y_tr)  # (17, 18)
+
+    dec = ReafferenceDecoder(latent_dim=model.config.latent_dim, out_dim=REAFF_DIM)
+    dec.linear.weight.copy_(wb[:-1].T)
+    dec.linear.bias.copy_(wb[-1])
+
+    res_cal = y_cal - dec.forward(z_cal)
+    r_mean = res_cal.mean(dim=0)
+    r_std = res_cal.std(dim=0, unbiased=False).clamp(min=1e-3)
+    dec.res_mean.copy_(r_mean)
+    dec.res_std.copy_(r_std)
+    dec.eval()
+
+    stats = {
+        "train_samples": int(z_tr.shape[0]),
+        "calib_samples": int(z_cal.shape[0]),
+        "calib_rmse": float(torch.sqrt((res_cal ** 2).mean()).item()),
+        "res_std_min": float(r_std.min().item()),
+        "res_std_max": float(r_std.max().item()),
+    }
+    return dec, stats
+
+
+def export_browser_weights_dict(
+    model: LatentWorldModel,
+    sig_digits: int = 7,
+    *,
+    include_reaff: bool = False,
+) -> dict[str, Any]:
     """Serialize compact Vanilla-JS-compatible weights & calibration buffers."""
     model.eval()
-    return {
+    out: dict[str, Any] = {
         "schema_version": LATENT_WORLD_SCHEMA_VERSION,
         "config": model.config.to_dict(),
         "world_obs_indices": list(WORLD_OBS_INDICES),
@@ -854,6 +1037,9 @@ def export_browser_weights_dict(model: LatentWorldModel, sig_digits: int = 7) ->
             "s3_base_std": float(model.s3_base_std.item()),
         },
     }
+    if include_reaff and model.reaff_decoder is not None:
+        out["reaff_decoder"] = model.reaff_decoder.export_weights_dict(sig_digits=sig_digits)
+    return out
 
 
 def save_browser_weights_json(model: LatentWorldModel, path: str | Path, sig_digits: int = 7) -> int:
