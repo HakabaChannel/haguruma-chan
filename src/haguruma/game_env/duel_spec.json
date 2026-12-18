@@ -1,0 +1,132 @@
+{
+  "schema_version": "duel_arena_v1",
+  "tick_hz": 60,
+  "dt": 0.016666666666666666,
+  "arena": {
+    "x_min": 0.0,
+    "x_max": 12.0,
+    "min_separation": 0.85,
+    "player_spawn_x": 3.0,
+    "boss_spawn_x": 9.0,
+    "max_frames": 1800
+  },
+  "player": {
+    "max_hp": 100.0,
+    "max_stamina": 100.0,
+    "stamina_regen_per_frame": 0.45,
+    "move_speed": 0.095,
+    "radius": 0.48,
+    "dodge": {
+      "duration_frames": 18,
+      "iframe_start": 1,
+      "iframe_end": 11,
+      "speed": 0.24,
+      "stamina_cost": 18.0,
+      "cooldown_frames": 8
+    },
+    "parry": {
+      "startup_frames": 2,
+      "active_frames": 10,
+      "recover_frames": 16,
+      "stamina_cost": 12.0,
+      "stamina_refund_on_success": 22.0,
+      "shield_radius_scale": 1.42,
+      "notch_half_angle_rad": 0.38
+    },
+    "melee_spin": {
+      "windup_frames": 6,
+      "active_frames": 5,
+      "recover_frames": 12,
+      "range": 1.65,
+      "damage": 8.0,
+      "stamina_cost": 12.0
+    },
+    "ranged_shot": {
+      "cast_frames": 5,
+      "recover_frames": 13,
+      "projectile_speed": 0.34,
+      "projectile_radius": 0.22,
+      "projectile_ttl_frames": 45,
+      "base_damage": 9.0,
+      "stagger_crit_multiplier": 2.0,
+      "stamina_cost": 14.0,
+      "max_active_projectiles": 2
+    },
+    "hitstun_frames": 14
+  },
+  "boss": {
+    "max_hp": 140.0,
+    "max_stamina": 100.0,
+    "stamina_regen_per_frame": 0.55,
+    "move_speed": 0.082,
+    "radius": 0.62,
+    "preferred_range": 2.25,
+    "stagger_frames": 48,
+    "hitstun_frames": 8,
+    "max_consecutive_feints": 2,
+    "attacks": {
+      "slash": {
+        "windup_frames": 18,
+        "active_frames": 6,
+        "recover_frames": 18,
+        "range": 2.55,
+        "damage": 16.0,
+        "lunge_speed": 0.07,
+        "parryable": true,
+        "stamina_cost": 14.0
+      },
+      "delay_slash": {
+        "windup_frames": 32,
+        "active_frames": 6,
+        "recover_frames": 20,
+        "range": 2.75,
+        "damage": 22.0,
+        "lunge_speed": 0.11,
+        "parryable": true,
+        "stamina_cost": 20.0
+      },
+      "thrust": {
+        "windup_frames": 14,
+        "active_frames": 5,
+        "recover_frames": 18,
+        "range": 3.45,
+        "damage": 15.0,
+        "lunge_speed": 0.19,
+        "parryable": true,
+        "stamina_cost": 18.0
+      },
+      "feint": {
+        "windup_frames": 11,
+        "cancel_frames": 7,
+        "range": 2.6,
+        "damage": 0.0,
+        "lunge_speed": 0.05,
+        "parryable": false,
+        "stamina_cost": 7.0
+      },
+      "step_chase": {
+        "duration_frames": 14,
+        "speed": 0.22,
+        "stamina_cost": 10.0
+      }
+    }
+  },
+  "observation": {
+    "delay_frames": 10,
+    "delay_ms_nominal": 166.6667,
+    "smc_forgetting_lambda": 0.90,
+    "exafference_surprise_z_threshold": 2.2,
+    "gear_switch_cooldown_frames": 24,
+    "gear_switch_hysteresis_margin": 0.15,
+    "feint_probe_uncertainty_threshold": 0.52,
+    "feint_probe_cooldown_frames": 36
+  },
+  "boss_soul_origin_tags": {
+    "32": "boss_standard",
+    "33": "boss_anti_dodge",
+    "34": "boss_anti_parry",
+    "35": "boss_anti_kite",
+    "36": "boss_anti_punish",
+    "37": "boss_adaptive_duelist"
+  }
+}
