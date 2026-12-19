@@ -1095,13 +1095,36 @@ class EmbodiedSleepTrainer:
         guest_res = scored[1]
         children = scored[2:]
         best_child = max(children, key=lambda r: r["score"])
-        child_gen = min(15, max(pa["generation"], pb["generation"]) + 1)
+
+        if guest_res["score"] > parent_res["score"]:
+            elite_parent = guest_res
+            elite_source = "guest"
+            elite_gen = int(pb["generation"])
+            elite_origin = pb["origin_name"]
+        else:
+            elite_parent = parent_res
+            elite_source = "parent"
+            elite_gen = int(pa["generation"])
+            elite_origin = pa["origin_name"]
+
+        adopted_child = bool(best_child["score"] > elite_parent["score"])
+        if adopted_child:
+            selected_res = best_child
+            selected_source = "child"
+            selected_gen = min(15, max(int(pa["generation"]), int(pb["generation"])) + 1)
+            selected_origin = target_mut
+        else:
+            selected_res = elite_parent
+            selected_source = elite_source
+            selected_gen = elite_gen
+            selected_origin = elite_origin
+
         child_pkt = pack_gear_packet_v1(
-            best_child["code"],
-            order_flag=best_child["order_flag"],
-            gain_bit=best_child["gain_bit"],
-            origin_mutation=target_mut,
-            generation=child_gen,
+            selected_res["code"],
+            order_flag=selected_res["order_flag"],
+            gain_bit=selected_res["gain_bit"],
+            origin_mutation=selected_origin,
+            generation=selected_gen,
         )
         return {
             "eval_mutation": target_mut,
@@ -1119,14 +1142,24 @@ class EmbodiedSleepTrainer:
             },
             "child": {
                 "packet": child_pkt["packet"],
-                "label": best_child["label"],
-                "generation": child_gen,
+                "label": selected_res["label"],
+                "generation": selected_gen,
                 "origin_name": child_pkt["origin_name"],
+                "x": round(selected_res["x"], 4),
+                "upright_rate": round(selected_res["upright_rate"], 4),
+                "score": round(selected_res["score"], 4),
+            },
+            "adopted_child": adopted_child,
+            "selected_source": selected_source,
+            "best_child_candidate": {
+                "label": best_child["label"],
+                "order_flag": int(best_child["order_flag"]),
+                "gain_bit": int(best_child["gain_bit"]),
                 "x": round(best_child["x"], 4),
                 "upright_rate": round(best_child["upright_rate"], 4),
                 "score": round(best_child["score"], 4),
             },
-            "improved_over_parent": bool(best_child["score"] >= parent_res["score"]),
+            "improved_over_parent": bool(selected_res["score"] > parent_res["score"]),
         }
 
     def save_checkpoint(self, path: str | Path, metadata: dict[str, Any] | None = None) -> Path:

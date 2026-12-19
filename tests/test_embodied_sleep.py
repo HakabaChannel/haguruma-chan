@@ -400,7 +400,7 @@ class TestM8EmbodiedSleepAndGears(unittest.TestCase):
         self.assertEqual(_model_sha256(self.policy), pol_sha0)
 
     # ------------------------------------------------------------------
-    # R8: StreetPass Breeding produces valid child packet with gen+1
+    # R8: StreetPass Breeding produces valid packet & obeys strict promotion
     # ------------------------------------------------------------------
     def test_streetpass_breeding_valid_child_packet_and_gen_increment(self) -> None:
         trainer = EmbodiedSleepTrainer(self.wm, self.policy, spec=self.spec, seed=42)
@@ -409,8 +409,86 @@ class TestM8EmbodiedSleepAndGears(unittest.TestCase):
         res = trainer.audition_streetpass_breeding(p_a, p_b, eval_mutation="ice_floor", seed=42, steps=40)
         child_pkt = res["child"]["packet"]
         unpacked = unpack_gear_packet_v1(child_pkt)
-        self.assertEqual(unpacked["generation"], 5)
         self.assertLessEqual(int(np.count_nonzero(unpacked["code"])), PACKET_MAX_ACTIVE)
+        self.assertIn("adopted_child", res)
+        self.assertIn("selected_source", res)
+        self.assertIn("best_child_candidate", res)
+        if res["adopted_child"]:
+            self.assertEqual(res["selected_source"], "child")
+            self.assertEqual(unpacked["generation"], 5)
+        else:
+            expected_gen = 4 if res["selected_source"] == "guest" else 2
+            self.assertEqual(unpacked["generation"], expected_gen)
+
+    # ------------------------------------------------------------------
+    # P2-R3a: Elite preservation when child candidates do not beat parents
+    # ------------------------------------------------------------------
+    def test_streetpass_breeding_elite_preservation_when_child_underperforms(self) -> None:
+        from unittest.mock import patch
+
+        trainer = EmbodiedSleepTrainer(self.wm, self.policy, spec=self.spec, seed=42)
+        code_a = make_code_from_slot((2, 7), (1, 1))
+        code_b = make_code_from_slot((36, 45), (1, -1))
+        p_a = pack_gear_packet_v1(code_a, order_flag=0, gain_bit=1, origin_mutation="limb_weakened", generation=2)["packet"]
+        p_b = pack_gear_packet_v1(code_b, order_flag=1, gain_bit=0, origin_mutation="ice_floor", generation=4)["packet"]
+
+        # Scores: parent=0.20, guest=1.35 (elite), all children <= 1.35 (including exact tie 1.35)
+        mock_scores = [0.20, 1.35, 0.50, 1.35, -0.10, 0.80]
+        call_idx = {"i": 0}
+
+        def fake_eval(*args, **kwargs):
+            s = mock_scores[call_idx["i"]]
+            call_idx["i"] += 1
+            return {"x": s, "upright_rate": 1.0, "tipped": False, "score": s, "peak_surprise": 1.0}
+
+        with patch("haguruma.agent.embodied_sleep.evaluate_m8_closed_loop", side_effect=fake_eval):
+            res = trainer.audition_streetpass_breeding(p_a, p_b, eval_mutation="ice_floor+limb_weakened", seed=42, steps=20)
+
+        self.assertFalse(res["adopted_child"])
+        self.assertEqual(res["selected_source"], "guest")
+        self.assertEqual(res["child"]["generation"], 4)
+        self.assertEqual(res["child"]["packet"], p_b)
+        self.assertAlmostEqual(res["child"]["score"], 1.35, places=4)
+        self.assertAlmostEqual(res["best_child_candidate"]["score"], 1.35, places=4)
+        unpacked = unpack_gear_packet_v1(res["child"]["packet"])
+        np.testing.assert_array_equal(unpacked["code"], code_b)
+        self.assertEqual(unpacked["order_flag"], 1)
+        self.assertEqual(unpacked["gain_bit"], 0)
+        self.assertEqual(unpacked["generation"], 4)
+
+    # ------------------------------------------------------------------
+    # P2-R3b: Strict child adoption & generation promotion when child beats both
+    # ------------------------------------------------------------------
+    def test_streetpass_breeding_adopts_child_and_promotes_generation_when_strictly_better(self) -> None:
+        from unittest.mock import patch
+
+        trainer = EmbodiedSleepTrainer(self.wm, self.policy, spec=self.spec, seed=42)
+        code_a = make_code_from_slot((2, 7), (1, 1))
+        code_b = make_code_from_slot((36, 45), (1, -1))
+        p_a = pack_gear_packet_v1(code_a, order_flag=0, gain_bit=1, origin_mutation="limb_weakened", generation=2)["packet"]
+        p_b = pack_gear_packet_v1(code_b, order_flag=0, gain_bit=1, origin_mutation="ice_floor", generation=4)["packet"]
+
+        # Scores: parent=0.20, guest=1.35, crossover=1.80 (strictly > 1.35), diff_muts lower
+        mock_scores = [0.20, 1.35, 1.80, 0.90, 1.10, 0.40]
+        call_idx = {"i": 0}
+
+        def fake_eval(*args, **kwargs):
+            s = mock_scores[call_idx["i"]]
+            call_idx["i"] += 1
+            return {"x": s, "upright_rate": 1.0, "tipped": False, "score": s, "peak_surprise": 1.0}
+
+        with patch("haguruma.agent.embodied_sleep.evaluate_m8_closed_loop", side_effect=fake_eval):
+            res = trainer.audition_streetpass_breeding(p_a, p_b, eval_mutation="ice_floor+limb_weakened", seed=42, steps=20)
+
+        self.assertTrue(res["adopted_child"])
+        self.assertEqual(res["selected_source"], "child")
+        self.assertEqual(res["child"]["generation"], 5)
+        self.assertEqual(res["child"]["label"], "crossover")
+        self.assertAlmostEqual(res["child"]["score"], 1.80, places=4)
+        self.assertTrue(res["improved_over_parent"])
+        unpacked = unpack_gear_packet_v1(res["child"]["packet"])
+        self.assertEqual(unpacked["generation"], 5)
+        np.testing.assert_array_equal(unpacked["code"], compose_gear_codes(code_a, code_b))
 
 
 if __name__ == "__main__":
