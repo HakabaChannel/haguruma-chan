@@ -64,6 +64,14 @@
     "stagger_frames": 48,
     "hitstun_frames": 8,
     "max_consecutive_feints": 2,
+    "continuous_modulation": {
+      "windup_delta_min": -4,
+      "windup_delta_max": 14,
+      "min_effective_windup_frames": 10,
+      "max_effective_windup_frames": 42,
+      "lunge_scale_min": 0.75,
+      "lunge_scale_max": 1.35
+    },
     "attacks": {
       "slash": {
         "windup_frames": 18,

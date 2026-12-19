@@ -4,21 +4,23 @@ Haguruma-chan (left, advancing `->` right) with outer concentric Shield-Gear not
 and ranged mini-gear shot (2.0x crit on boss STAGGER) vs Adaptive Sword Boss (right).
 
 Strictly enforces:
-- Causal visual delay ring buffer (`delay_frames = 10`, ~166.7ms @ 60Hz):
+- Layer 2 `CausalDelayGuard` (`delay_frames = 10`, ~166.7ms @ 60Hz):
   Boss observation at frame `t` ONLY sees player state & outcomes from frame `<= max(0, t - d)`.
+- P1A-3 continuous boss attack modulation (`windup_delta_frames` in `[-4, +14]` clamped so
+  effective windup is always in `[10, 42]`, `lunge_scale` in `[0.75, 1.35]`).
 - Hard consecutive feint cap (`<= max_consecutive_feints`) and finite-step return to IDLE.
 - Bounded coordinates `[x_min, x_max]` with zero wall penetration and deterministic separation.
 """
 
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass
 import random
 from typing import Any
 
 from haguruma.game_env.contracts import (
     BossActionId,
+    BossDecision,
     BossStateId,
     DelayedBossObservation,
     DuelEventKind,
@@ -27,9 +29,12 @@ from haguruma.game_env.contracts import (
     PlayerInput,
     PlayerStateId,
     ProjectileState,
+    clamp_lunge_scale,
+    clamp_windup_frames,
     load_duel_spec,
     select_primary_event,
 )
+from haguruma.sdk.causal_delay import CausalDelayGuard
 
 
 def resolve_boss_attack_hit(
@@ -104,7 +109,11 @@ class DuelArena:
         self.spec = spec if spec is not None else load_duel_spec()
         self.delay_frames = int(self.spec["observation"]["delay_frames"])
         self._rng = random.Random(seed)
-        self._delay_queue: deque[_PlayerSnapshot] = deque(maxlen=self.delay_frames + 1)
+        self._delay_guard: CausalDelayGuard[_PlayerSnapshot] = CausalDelayGuard(
+            delay_frames=self.delay_frames
+        )
+        self._active_windup_frames: int = 18
+        self._active_lunge_scale: float = 1.0
         self.state: DuelState = self.reset(seed=seed)
 
     def _make_player_snapshot(self, st: DuelState) -> _PlayerSnapshot:
@@ -140,7 +149,7 @@ class DuelArena:
         player = FighterState(
             x=float(a["player_spawn_x"]),
             vx=0.0,
-            facing=1,  # `->` right toward boss
+            facing=1,
             hp=float(p["max_hp"]),
             stamina=float(p["max_stamina"]),
             state=int(PlayerStateId.IDLE),
@@ -153,7 +162,7 @@ class DuelArena:
         boss = FighterState(
             x=float(a["boss_spawn_x"]),
             vx=0.0,
-            facing=-1,  # `<-` left toward Haguruma-chan
+            facing=-1,
             hp=float(b["max_hp"]),
             stamina=float(b["max_stamina"]),
             state=int(BossStateId.IDLE),
@@ -163,6 +172,8 @@ class DuelArena:
             consecutive_feints=0,
             hit_registered=False,
         )
+        self._active_windup_frames = int(b["attacks"]["slash"]["windup_frames"])
+        self._active_lunge_scale = 1.0
         self.state = DuelState(
             frame=0,
             player=player,
@@ -173,22 +184,20 @@ class DuelArena:
             done=False,
             winner="",
         )
-        # Fill causal delay queue strictly with frame-0 snapshot (zero residue from prior matches)
         snap0 = self._make_player_snapshot(self.state)
-        self._delay_queue = deque([snap0] * (self.delay_frames + 1), maxlen=self.delay_frames + 1)
+        self._delay_guard.reset(snap0, initial_frame=0)
         return self.state
 
     def get_delayed_boss_observation(self) -> DelayedBossObservation:
-        """Return strictly causal boss observation (player info delayed by `delay_frames`)."""
+        """Return strictly causal boss observation via Layer 2 CausalDelayGuard."""
         st = self.state
         b_max_hp = float(self.spec["boss"]["max_hp"])
         b_max_st = float(self.spec["boss"]["max_stamina"])
-        # Oldest entry in maxlen=(delay_frames+1) queue has frame == max(0, st.frame - delay_frames)
-        snap = self._delay_queue[0]
+        obs_frame, snap = self._delay_guard.peek(current_frame=st.frame)
         nearest_dx = (snap.nearest_projectile_x - st.boss.x) if snap.projectile_count > 0 else 0.0
         return DelayedBossObservation(
             current_frame=st.frame,
-            observed_player_frame=snap.frame,
+            observed_player_frame=obs_frame,
             delay_frames=self.delay_frames,
             boss_x=st.boss.x,
             boss_vx=st.boss.vx,
@@ -218,9 +227,25 @@ class DuelArena:
             int(d["iframe_start"]) <= p_sf <= int(d["iframe_end"])
         )
 
-    def step(self, player_input: PlayerInput, boss_action: BossActionId) -> DuelState:
+    def step(
+        self,
+        player_input: PlayerInput,
+        boss_action: BossActionId | BossDecision,
+        *,
+        windup_delta_frames: int = 0,
+        lunge_scale: float = 1.0,
+    ) -> DuelState:
         if self.state.done:
             return self.state
+
+        if isinstance(boss_action, BossDecision):
+            act_in = boss_action.action
+            w_delta = int(boss_action.windup_delta_frames)
+            l_scale = float(boss_action.lunge_scale)
+        else:
+            act_in = boss_action
+            w_delta = int(windup_delta_frames)
+            l_scale = float(lunge_scale)
 
         a = self.spec["arena"]
         ps = self.spec["player"]
@@ -236,7 +261,6 @@ class DuelArena:
         b = self.state.boss
         events: list[DuelEventKind] = []
 
-        # Unpack mutable working variables (pure scalar float64 for Python<->JS parity)
         px, pvx, p_fac, php, pst, p_st, p_sf, p_cd, p_ddir, p_hit = (
             p.x, p.vx, p.facing, p.hp, p.stamina, p.state, p.state_frame, p.cooldown, p.dodge_dir, p.hit_registered
         )
@@ -244,7 +268,6 @@ class DuelArena:
             b.x, b.vx, b.facing, b.hp, b.stamina, b.state, b.state_frame, b.cooldown, b.consecutive_feints, b.hit_registered
         )
 
-        # Regenerate stamina when not mid-action or hitstun
         if p_st in (int(PlayerStateId.IDLE), int(PlayerStateId.MOVE)):
             pst = min(float(ps["max_stamina"]), pst + float(ps["stamina_regen_per_frame"]))
         if b_st in (int(BossStateId.IDLE), int(BossStateId.APPROACH)):
@@ -253,7 +276,6 @@ class DuelArena:
         p_cd = max(0, p_cd - 1)
         b_cd = max(0, b_cd - 1)
 
-        # Update facing when in neutral/move
         if p_st in (int(PlayerStateId.IDLE), int(PlayerStateId.MOVE)):
             p_fac = 1 if bx >= px else -1
         if b_st in (int(BossStateId.IDLE), int(BossStateId.APPROACH)):
@@ -327,25 +349,36 @@ class DuelArena:
                 if p_sf >= int(ps["hitstun_frames"]):
                     p_st, p_sf = int(PlayerStateId.IDLE), 0
 
-        # --- 2. Boss State Machine (with hard consecutive feint cap) ---
+        # --- 2. Boss State Machine (with hard feint cap & P1A-3 continuous modulation) ---
         max_feints = int(bs["max_consecutive_feints"])
         if b_st in (int(BossStateId.IDLE), int(BossStateId.APPROACH)):
             bvx = 0.0
             b_hit = False
-            act = boss_action
-            # Enforce hard feint cap invariant
+            act = act_in
             if act == BossActionId.FEINT and b_cf >= max_feints:
                 act = BossActionId.DELAY_SLASH
 
             if act == BossActionId.SLASH and bst >= float(atk["slash"]["stamina_cost"]):
                 bst -= float(atk["slash"]["stamina_cost"])
                 b_st, b_sf, b_cf = int(BossStateId.SLASH_WINDUP), 0, 0
+                self._active_windup_frames = clamp_windup_frames(
+                    int(atk["slash"]["windup_frames"]), w_delta, self.spec
+                )
+                self._active_lunge_scale = clamp_lunge_scale(l_scale, self.spec)
             elif act == BossActionId.DELAY_SLASH and bst >= float(atk["delay_slash"]["stamina_cost"]):
                 bst -= float(atk["delay_slash"]["stamina_cost"])
                 b_st, b_sf, b_cf = int(BossStateId.DELAY_WINDUP), 0, 0
+                self._active_windup_frames = clamp_windup_frames(
+                    int(atk["delay_slash"]["windup_frames"]), w_delta, self.spec
+                )
+                self._active_lunge_scale = clamp_lunge_scale(l_scale, self.spec)
             elif act == BossActionId.THRUST and bst >= float(atk["thrust"]["stamina_cost"]):
                 bst -= float(atk["thrust"]["stamina_cost"])
                 b_st, b_sf, b_cf = int(BossStateId.THRUST_WINDUP), 0, 0
+                self._active_windup_frames = clamp_windup_frames(
+                    int(atk["thrust"]["windup_frames"]), w_delta, self.spec
+                )
+                self._active_lunge_scale = clamp_lunge_scale(l_scale, self.spec)
             elif act == BossActionId.FEINT and bst >= float(atk["feint"]["stamina_cost"]):
                 bst -= float(atk["feint"]["stamina_cost"])
                 b_st, b_sf, b_cf = int(BossStateId.FEINT_WINDUP), 0, b_cf + 1
@@ -366,10 +399,10 @@ class DuelArena:
             b_sf += 1
             bvx = 0.0
             if b_st == int(BossStateId.SLASH_WINDUP):
-                if b_sf >= int(atk["slash"]["windup_frames"]):
+                if b_sf >= self._active_windup_frames:
                     b_st, b_sf, b_hit = int(BossStateId.SLASH_ACTIVE), 0, False
             elif b_st == int(BossStateId.SLASH_ACTIVE):
-                bvx = float(b_fac) * float(atk["slash"]["lunge_speed"])
+                bvx = float(b_fac) * float(atk["slash"]["lunge_speed"]) * self._active_lunge_scale
                 if b_sf >= int(atk["slash"]["active_frames"]):
                     if not b_hit:
                         events.append(DuelEventKind.BOSS_WHIFF)
@@ -378,10 +411,10 @@ class DuelArena:
                 if b_sf >= int(atk["slash"]["recover_frames"]):
                     b_st, b_sf = int(BossStateId.IDLE), 0
             elif b_st == int(BossStateId.DELAY_WINDUP):
-                if b_sf >= int(atk["delay_slash"]["windup_frames"]):
+                if b_sf >= self._active_windup_frames:
                     b_st, b_sf, b_hit = int(BossStateId.DELAY_ACTIVE), 0, False
             elif b_st == int(BossStateId.DELAY_ACTIVE):
-                bvx = float(b_fac) * float(atk["delay_slash"]["lunge_speed"])
+                bvx = float(b_fac) * float(atk["delay_slash"]["lunge_speed"]) * self._active_lunge_scale
                 if b_sf >= int(atk["delay_slash"]["active_frames"]):
                     if not b_hit:
                         events.append(DuelEventKind.BOSS_WHIFF)
@@ -390,10 +423,10 @@ class DuelArena:
                 if b_sf >= int(atk["delay_slash"]["recover_frames"]):
                     b_st, b_sf = int(BossStateId.IDLE), 0
             elif b_st == int(BossStateId.THRUST_WINDUP):
-                if b_sf >= int(atk["thrust"]["windup_frames"]):
+                if b_sf >= self._active_windup_frames:
                     b_st, b_sf, b_hit = int(BossStateId.THRUST_ACTIVE), 0, False
             elif b_st == int(BossStateId.THRUST_ACTIVE):
-                bvx = float(b_fac) * float(atk["thrust"]["lunge_speed"])
+                bvx = float(b_fac) * float(atk["thrust"]["lunge_speed"]) * self._active_lunge_scale
                 if b_sf >= int(atk["thrust"]["active_frames"]):
                     if not b_hit:
                         events.append(DuelEventKind.BOSS_WHIFF)
@@ -438,7 +471,6 @@ class DuelArena:
         px = max(x_min, min(x_max, px + pvx))
         bx = max(x_min, min(x_max, bx + bvx))
 
-        # Body separation (allow dodge cross-up only if player is in i-frame, else keep separation)
         if not self._is_player_iframe(p_st, p_sf):
             sep = bx - px
             if abs(sep) < min_sep:
@@ -468,7 +500,6 @@ class DuelArena:
             nttl = pr.ttl - 1
             if nx < x_min or nx > x_max:
                 continue
-            # Check collision with boss
             if abs(nx - bx) <= proj_r:
                 base_dmg = float(ps["ranged_shot"]["base_damage"])
                 if b_st == int(BossStateId.STAGGER):
@@ -484,7 +515,7 @@ class DuelArena:
             if nttl > 0:
                 next_projs.append(ProjectileState(x=nx, vx=pr.vx, ttl=nttl, active=True))
 
-        # --- 5. Combat Hit Resolution (Shield-Gear Notch Parry -> Boss STAGGER) ---
+        # --- 5. Combat Hit Resolution ---
         active_boss_attack_key = {
             int(BossStateId.SLASH_ACTIVE): "slash",
             int(BossStateId.DELAY_ACTIVE): "delay_slash",
@@ -519,7 +550,6 @@ class DuelArena:
                     p_st, p_sf, pvx = new_p_st, 0, 0.0
                 events.append(hit_ev)
 
-        # Player melee spin hit resolution
         if p_st == int(PlayerStateId.MELEE_ACTIVE) and not p_hit:
             dx_p_to_b = (bx - px) * float(p_fac)
             if -0.3 <= dx_p_to_b <= float(ps["melee_spin"]["range"]):
@@ -585,33 +615,93 @@ class DuelArena:
             done=done,
             winner=winner,
         )
-        self._delay_queue.append(self._make_player_snapshot(self.state))
+        self._delay_guard.push(self.state.frame, self._make_player_snapshot(self.state))
         return self.state
 
 
 class ScriptedPlayerBot:
-    """Fair scripted player bots representing 3 fixed styles + 1 mid-match non-stationary switcher.
+    """Fair scripted player bots: 4 existing styles + 4 unseen P1A-6 hold-out styles.
 
     Hidden `style` is NEVER exposed to the boss brain (INV-7).
+    When `stochastic=True` (default), introduces deterministic seed-based symmetric jitter
+    on reaction timing, spacing, and non-stationary phase transitions so multi-seed runs
+    produce genuine variance while keeping ON vs OFF comparisons strictly fair under the
+    same seed. Set `stochastic=False` for exact cross-language Python<->JS parity checks.
     """
 
-    def __init__(self, style: str = "parry_greed", seed: int = 42) -> None:
+    _CHAOS_BASE_PHASES: tuple[str, ...] = (
+        "parry_greed",
+        "rushdown_spin",
+        "delay_sniper_parry",
+        "kite_shooter",
+        "crossup_dodge",
+        "dodge_back_bias",
+    )
+
+    def __init__(
+        self,
+        style: str = "parry_greed",
+        seed: int = 42,
+        *,
+        stochastic: bool = True,
+    ) -> None:
         self.style = str(style)
-        self._rng = random.Random(seed)
+        self.seed = int(seed)
+        self.stochastic = bool(stochastic)
+        self._rng = random.Random(self.seed)
+
+        # Per-exchange symmetric jitter state (updated when boss changes state)
+        self._last_boss_state: int = -1
+        self._react_jitter: int = 0
+        self._dist_jitter: float = 0.0
+        self._stamina_jitter: float = 0.0
+        self._next_shot_frame: int = 0
+
+        if self.stochastic:
+            self._ns_switch_1: int = 360 + self._rng.randint(-30, 30)
+            self._ns_switch_2: int = 720 + self._rng.randint(-30, 30)
+            phases = list(self._CHAOS_BASE_PHASES)
+            self._rng.shuffle(phases)
+            self._chaos_phases: tuple[str, ...] = tuple(phases)
+            self._chaos_phase_len: int = self._rng.randint(180, 220)
+            self._next_shot_frame = self._rng.randint(0, 4)
+        else:
+            self._ns_switch_1 = 360
+            self._ns_switch_2 = 720
+            self._chaos_phases = self._CHAOS_BASE_PHASES
+            self._chaos_phase_len = 200
+            self._next_shot_frame = 0
+
+    def _refresh_exchange_jitter(self, boss_state: int, boss_state_frame: int) -> None:
+        if not self.stochastic:
+            return
+        if boss_state != self._last_boss_state or boss_state_frame == 0:
+            self._last_boss_state = boss_state
+            self._react_jitter = self._rng.randint(-2, 2)
+            self._dist_jitter = self._rng.uniform(-0.18, 0.18)
+            self._stamina_jitter = self._rng.uniform(-2.0, 2.0)
 
     def _active_style(self, frame: int) -> str:
-        if self.style != "non_stationary_switch":
-            return self.style
-        if frame < 360:
-            return "parry_greed"
-        if frame < 720:
-            return "kite_shooter"
-        return "dodge_back_bias"
+        if self.style == "non_stationary_switch":
+            if frame < self._ns_switch_1:
+                return "parry_greed"
+            if frame < self._ns_switch_2:
+                return "kite_shooter"
+            return "dodge_back_bias"
+        if self.style == "chaos_phase_switch":
+            phase = (frame // self._chaos_phase_len) % len(self._chaos_phases)
+            return self._chaos_phases[phase]
+        return self.style
 
     def act(self, st: DuelState) -> PlayerInput:
         mode = self._active_style(st.frame)
         p = st.player
         b = st.boss
+        self._refresh_exchange_jitter(b.state, b.state_frame)
+        rj = self._react_jitter
+        dj = self._dist_jitter
+        sj = self._stamina_jitter
+
         dist = abs(b.x - p.x)
         to_boss = 1 if b.x >= p.x else -1
 
@@ -631,37 +721,88 @@ class ScriptedPlayerBot:
             int(BossStateId.THRUST_RECOVER),
         )
 
+        # --- Existing 4 styles ---
         if mode == "parry_greed":
-            # Throws early shield-gear parry on any windup (strong vs normal SLASH, vulnerable to FEINT & DELAY_SLASH)
-            if boss_winding_up and dist <= 3.5 and b.state_frame >= 7:
+            if boss_winding_up and dist <= 3.5 + dj and b.state_frame >= max(3, 7 + rj):
                 return PlayerInput(move_dir=0, parry=True)
-            if boss_recovering and dist <= 1.8:
+            if boss_recovering and dist <= 1.8 + dj:
                 return PlayerInput(move_dir=0, melee=True)
-            if dist > 2.2:
+            if dist > 2.2 + dj:
                 return PlayerInput(move_dir=to_boss)
-            if dist < 1.5 and p.stamina >= 18.0:
+            if dist < 1.5 + dj and p.stamina >= 18.0 + sj:
                 return PlayerInput(move_dir=0, melee=True)
             return PlayerInput(move_dir=0)
 
         if mode == "kite_shooter":
-            # Keeps distance and spams ranged mini-gear shots
-            if dist < 3.4:
-                if boss_winding_up and p.cooldown == 0 and p.stamina >= 18.0:
+            if dist < 3.4 + dj:
+                if boss_winding_up and p.cooldown == 0 and p.stamina >= 18.0 + sj:
                     return PlayerInput(move_dir=-to_boss, dodge=True)
                 return PlayerInput(move_dir=-to_boss)
-            if p.stamina >= 22.0 and (st.frame % 16 == 0):
-                return PlayerInput(move_dir=0, shoot=True)
-            if dist > 6.5:
+            if self.stochastic:
+                if p.stamina >= 22.0 + sj and st.frame >= self._next_shot_frame:
+                    self._next_shot_frame = st.frame + self._rng.randint(14, 18)
+                    return PlayerInput(move_dir=0, shoot=True)
+            else:
+                if p.stamina >= 22.0 and (st.frame % 16 == 0):
+                    return PlayerInput(move_dir=0, shoot=True)
+            if dist > 6.5 + dj:
                 return PlayerInput(move_dir=to_boss)
             return PlayerInput(move_dir=0)
 
-        # mode == "dodge_back_bias"
-        if boss_winding_up and dist <= 3.1 and b.state_frame >= 10 and p.cooldown == 0:
+        if mode == "dodge_back_bias":
+            if boss_winding_up and dist <= 3.1 + dj and b.state_frame >= max(4, 10 + rj) and p.cooldown == 0:
+                return PlayerInput(move_dir=-to_boss, dodge=True)
+            if boss_recovering and dist <= 1.75 + dj:
+                return PlayerInput(move_dir=0, melee=True)
+            if boss_recovering and dist <= 4.5 + dj and p.stamina >= 20.0 + sj:
+                return PlayerInput(move_dir=0, shoot=True)
+            if dist > 2.35 + dj:
+                return PlayerInput(move_dir=to_boss)
+            return PlayerInput(move_dir=0)
+
+        # --- P1A-6 Unseen Hold-out Bots (4 new styles) ---
+        if mode == "crossup_dodge":
+            # Forward dodge through boss windup to cross up behind the boss
+            if boss_winding_up and dist <= 3.0 + dj and b.state_frame >= max(4, 8 + rj) and p.cooldown == 0 and p.stamina >= 18.0 + sj:
+                return PlayerInput(move_dir=to_boss, dodge=True)
+            if boss_recovering and dist <= 1.85 + dj:
+                return PlayerInput(move_dir=0, melee=True)
+            if dist > 2.0 + dj:
+                return PlayerInput(move_dir=to_boss)
+            if dist <= 1.55 + dj and p.stamina >= 22.0 + sj:
+                return PlayerInput(move_dir=0, melee=True)
+            return PlayerInput(move_dir=0)
+
+        if mode == "delay_sniper_parry":
+            # Dodges fast attacks, snipes long windup / DELAY_SLASH with a late parry
+            if b.state == int(BossStateId.DELAY_WINDUP) and dist <= 3.2 + dj and b.state_frame >= max(16, 22 + rj):
+                return PlayerInput(move_dir=0, parry=True)
+            if boss_winding_up and b.state != int(BossStateId.DELAY_WINDUP):
+                if b.state_frame >= max(14, 18 + rj) and dist <= 3.2 + dj:
+                    return PlayerInput(move_dir=0, parry=True)
+                if dist <= 3.1 + dj and b.state_frame >= max(5, 9 + rj) and p.cooldown == 0 and p.stamina >= 18.0 + sj:
+                    return PlayerInput(move_dir=-to_boss, dodge=True)
+            if boss_recovering and dist <= 1.8 + dj:
+                return PlayerInput(move_dir=0, melee=True)
+            if boss_recovering and dist <= 4.2 + dj and p.stamina >= 20.0 + sj:
+                return PlayerInput(move_dir=0, shoot=True)
+            if dist > 2.3 + dj:
+                return PlayerInput(move_dir=to_boss)
+            return PlayerInput(move_dir=0)
+
+        if mode == "rushdown_spin":
+            # Relentless close-range melee_spin infighter
+            if b.state == int(BossStateId.DELAY_WINDUP) and dist <= 2.2 + dj and b.state_frame >= max(3, 6 + rj) and p.cooldown == 0 and p.stamina >= 28.0 + sj:
+                return PlayerInput(move_dir=to_boss, dodge=True)
+            if dist <= 1.65 + dj and p.stamina >= 12.0 + sj:
+                return PlayerInput(move_dir=0, melee=True)
+            if dist > 1.50 + dj:
+                return PlayerInput(move_dir=to_boss)
+            return PlayerInput(move_dir=0)
+
+        # Fallback: dodge_back_bias
+        if boss_winding_up and dist <= 3.1 + dj and b.state_frame >= max(4, 10 + rj) and p.cooldown == 0:
             return PlayerInput(move_dir=-to_boss, dodge=True)
-        if boss_recovering and dist <= 1.75:
-            return PlayerInput(move_dir=0, melee=True)
-        if boss_recovering and dist <= 4.5 and p.stamina >= 20.0:
-            return PlayerInput(move_dir=0, shoot=True)
-        if dist > 2.35:
+        if dist > 2.35 + dj:
             return PlayerInput(move_dir=to_boss)
         return PlayerInput(move_dir=0)

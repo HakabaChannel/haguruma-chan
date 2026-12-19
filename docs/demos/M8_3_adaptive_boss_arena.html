@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>M8.3 歯車ちゃん vs 1ms適応決闘ボス (Adaptive Duel Boss Arena)</title>
+<title>M8.3 歯車ちゃん vs 1ms適応決闘ボス (P1-A 白紙26bitギア発見 & 連続パラメータ変調)</title>
 <style>
   :root {
     --bg: #0b0f17;
@@ -68,7 +68,7 @@
     margin: 0 auto;
     padding: 14px;
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 350px;
     gap: 14px;
   }
   @media (max-width: 980px) {
@@ -254,6 +254,16 @@
     font-variant-numeric: tabular-nums;
   }
   .telemetry-line strong { color: var(--text); }
+  .param-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #0d1626;
+    border: 1px solid #294060;
+    color: var(--cyan);
+    font-family: monospace;
+    font-size: 11px;
+  }
   .soul-box {
     display: flex;
     gap: 6px;
@@ -288,12 +298,12 @@
 <body data-js-errors="0">
 <header>
   <div class="title-wrap">
-    <h1>⚙️ M8.3 歯車ちゃん vs 1ms適応決闘ボス (Adaptive Duel Boss Arena)</h1>
-    <div class="sub">外周シールドギア凹みパリィ → 姿勢崩し(STAGGER) → 遠距離ミニ歯車ショット × 反チート視認遅延 166.7ms</div>
+    <h1>⚙️ M8.3 歯車ちゃん vs 1ms適応決闘ボス (P1-A オンライン26bitギア発見エンジン)</h1>
+    <div class="sub">固定5択撤廃・白紙スタート → オンライン信用割当(W_fast)＆連続パラメータ変調 × 反チート視認遅延 166.7ms</div>
   </div>
   <div class="badges">
     <span class="badge ok" id="badge-delay">視認遅延: 10F (166.7ms)</span>
-    <span class="badge" id="badge-profile">ギア: STANDARD</span>
+    <span class="badge" id="badge-profile">ギア: BLANK SLATE (gen=0)</span>
     <span class="badge warn" id="badge-probe">FEINT PROBE: STANDBY</span>
   </div>
 </header>
@@ -341,6 +351,10 @@
           <option value="kite_shooter">観戦Bot: 引き撃ち</option>
           <option value="dodge_back_bias">観戦Bot: 後退回避偏重</option>
           <option value="non_stationary_switch">観戦Bot: 途中戦法切替</option>
+          <option value="crossup_dodge">未見Bot: 前方裏回り回避</option>
+          <option value="delay_sniper_parry">未見Bot: ディレイ一点読みパリィ</option>
+          <option value="rushdown_spin">未見Bot: 密着スピン連打</option>
+          <option value="chaos_phase_switch">未見Bot: 高頻度ランダム切替</option>
         </select>
         <button id="btn-adaptive" class="active-toggle">適応脳: ON</button>
         <button id="btn-reset" class="primary">リマッチ</button>
@@ -371,9 +385,14 @@
 
     <div class="card">
       <h2>
-        <span>Tactical SMC (忘却RLS 5ch)</span>
-        <span id="ctm-ticks-val" style="color:var(--cyan)">CTM T=2</span>
+        <span>連続パラメータ変調 & 思考ループ</span>
+        <span id="ctm-ticks-val" style="color:var(--cyan)">Think T=1</span>
       </h2>
+      <div class="telemetry-line" style="margin-bottom:6px">
+        <span class="param-pill" id="windup-shift-val">溜めシフト: +0F</span>
+        <span class="param-pill" id="lunge-scale-val">踏み込み: x1.00</span>
+        <span class="param-pill" id="soul-gen-val">gen=0</span>
+      </div>
       <div class="smc-row"><span>回避偏り(後退)</span><div class="smc-track"><div class="smc-fill" id="smc-dodge" style="width:0%"></div></div><span id="smc-dodge-v">0.00</span></div>
       <div class="smc-row"><span>パリィ早出し</span><div class="smc-track"><div class="smc-fill" id="smc-parry" style="width:0%;background:var(--violet)"></div></div><span id="smc-parry-v">0.00</span></div>
       <div class="smc-row"><span>引き撃ち距離圧</span><div class="smc-track"><div class="smc-fill" id="smc-kite" style="width:0%;background:var(--gold)"></div></div><span id="smc-kite-v">0.00</span></div>
@@ -389,7 +408,7 @@
       <div class="gear-grid" id="gear-grid"></div>
       <div class="telemetry-line">
         <span>切替回数: <strong id="switch-cnt">0</strong></span>
-        <span>フェイント発火: <strong id="probe-cnt">0</strong></span>
+        <span>プローブ: <strong id="probe-cnt">0</strong></span>
         <span>推論: <strong id="infer-ms">0.05ms</strong></span>
       </div>
     </div>
@@ -397,11 +416,11 @@
     <div class="card">
       <h2><span>5バイト「ボス魂」コード (40bit CRC-4)</span></h2>
       <div class="soul-box">
-        <input type="text" id="soul-input" value="H2A-0000-080D" spellcheck="false">
+        <input type="text" id="soul-input" value="H2A-0000-094C" spellcheck="false">
         <button id="btn-export-soul">書出</button>
         <button id="btn-import-soul" class="primary">読込</button>
       </div>
-      <div class="soul-status" id="soul-status">既存 M8 40bit パケット規格と完全互換</div>
+      <div class="soul-status" id="soul-status">W_prior 永続アンカー継承 & 次世代(gen+1)進化対応</div>
     </div>
 
     <div class="card">
@@ -445,6 +464,14 @@
     "stagger_frames": 48,
     "hitstun_frames": 8,
     "max_consecutive_feints": 2,
+    "continuous_modulation": {
+      "windup_delta_min": -4,
+      "windup_delta_max": 14,
+      "min_effective_windup_frames": 10,
+      "max_effective_windup_frames": 42,
+      "lunge_scale_min": 0.75,
+      "lunge_scale_max": 1.35
+    },
     "attacks": {
       "slash": { "windup_frames": 18, "active_frames": 6, "recover_frames": 18, "range": 2.55, "damage": 16.0, "lunge_speed": 0.07, "parryable": true, "stamina_cost": 14.0 },
       "delay_slash": { "windup_frames": 32, "active_frames": 6, "recover_frames": 20, "range": 2.75, "damage": 22.0, "lunge_speed": 0.11, "parryable": true, "stamina_cost": 20.0 },
@@ -471,15 +498,42 @@
 
   const SPEC = JSON.parse(document.getElementById("duel-spec-json").textContent);
 
+  // === PARITY_ENGINE_START ===
   const PState = { IDLE: 0, MOVE: 1, DODGE: 2, PARRY_STARTUP: 3, PARRY_ACTIVE: 4, PARRY_RECOVER: 5, MELEE_WINDUP: 6, MELEE_ACTIVE: 7, MELEE_RECOVER: 8, SHOT_CAST: 9, SHOT_RECOVER: 10, HITSTUN: 11 };
   const BState = { IDLE: 0, APPROACH: 1, SLASH_WINDUP: 2, SLASH_ACTIVE: 3, SLASH_RECOVER: 4, DELAY_WINDUP: 5, DELAY_ACTIVE: 6, DELAY_RECOVER: 7, THRUST_WINDUP: 8, THRUST_ACTIVE: 9, THRUST_RECOVER: 10, FEINT_WINDUP: 11, FEINT_CANCEL: 12, STEP_CHASE: 13, STAGGER: 14, HITSTUN: 15 };
   const BAct = { IDLE: 0, APPROACH: 1, RETREAT: 2, SLASH: 3, DELAY_SLASH: 4, THRUST: 5, FEINT: 6, STEP_CHASE: 7 };
   const Ev = { NONE: 0, BOSS_HIT_PLAYER: 1, PLAYER_DODGED_BOSS: 2, PLAYER_PARRIED_BOSS: 3, PLAYER_MELEE_HIT_BOSS: 4, PLAYER_SHOT_HIT_BOSS: 5, PLAYER_SHOT_CRIT_STAGGER: 6, BOSS_WHIFF: 7, BOSS_FEINT_BAITED_PARRY: 8 };
   const EVENT_PRIORITY = [Ev.PLAYER_PARRIED_BOSS, Ev.PLAYER_SHOT_CRIT_STAGGER, Ev.BOSS_FEINT_BAITED_PARRY, Ev.BOSS_HIT_PLAYER, Ev.PLAYER_DODGED_BOSS, Ev.PLAYER_MELEE_HIT_BOSS, Ev.PLAYER_SHOT_HIT_BOSS, Ev.BOSS_WHIFF];
+
   function selectPrimaryEvent(events) {
     if (!events || events.length === 0) return Ev.NONE;
     for (const cand of EVENT_PRIORITY) { if (events.includes(cand)) return cand; }
     return events[0];
+  }
+
+  function pyRound(x) {
+    const f = Math.floor(x);
+    const diff = x - f;
+    if (diff < 0.5) return f;
+    if (diff > 0.5) return f + 1;
+    return (f % 2 === 0) ? f : f + 1;
+  }
+
+  function clampWindupFrames(baseWindup, windupDelta) {
+    const cm = (SPEC.boss && SPEC.boss.continuous_modulation) || {};
+    const dMin = cm.windup_delta_min !== undefined ? cm.windup_delta_min : -4;
+    const dMax = cm.windup_delta_max !== undefined ? cm.windup_delta_max : 14;
+    const minEff = cm.min_effective_windup_frames !== undefined ? cm.min_effective_windup_frames : 10;
+    const maxEff = cm.max_effective_windup_frames !== undefined ? cm.max_effective_windup_frames : 42;
+    const delta = Math.max(dMin, Math.min(dMax, Math.trunc(windupDelta)));
+    return Math.max(minEff, Math.min(maxEff, Math.trunc(baseWindup) + delta));
+  }
+
+  function clampLungeScale(scale) {
+    const cm = (SPEC.boss && SPEC.boss.continuous_modulation) || {};
+    const sMin = cm.lunge_scale_min !== undefined ? cm.lunge_scale_min : 0.75;
+    const sMax = cm.lunge_scale_max !== undefined ? cm.lunge_scale_max : 1.35;
+    return Math.max(sMin, Math.min(sMax, Number(scale)));
   }
 
   // --- 40-bit Boss Soul Packet Codec (bit-exact with Python embodied_adapt.py) ---
@@ -534,6 +588,11 @@
     return out;
   }
 
+  function encodeMStar26Bit(code, orderFlag, gainBit) {
+    const rank = encodeSparseRank(code);
+    return (rank * 4) + ((orderFlag & 1) * 2) + (gainBit & 1);
+  }
+
   function crc4Itu(payload36Big) {
     let crc = 0;
     for (let sh = 35; sh >= 0; sh--) {
@@ -544,30 +603,14 @@
     return crc & 0xF;
   }
 
-  // 64-slot exact bijection: idx = cond_id * 8 + action_id (identical to Python tactical_adapter.py)
-  const PROFILES = {
-    standard:    { pairs: [], order: 0, gain: 1, oid: 32, label: "STANDARD", color: "#94a3b8" },
-    anti_parry:  { pairs: [[11,-1],[13,-1],[14,1],[36,1]], order: 1, gain: 1, oid: 34, label: "ANTI-PARRY (フェイント→ディレイ)", color: "#a855f7" },
-    anti_kite:   { pairs: [[6,-1],[21,1],[31,1],[55,1]], order: 0, gain: 1, oid: 35, label: "ANTI-KITE (ステップ詰め→突き)", color: "#f59e0b" },
-    anti_dodge:  { pairs: [[14,1],[21,1],[31,1],[61,1]], order: 1, gain: 1, oid: 33, label: "ANTI-DODGE (回避着地狩り)", color: "#f43f5e" },
-    anti_punish: { pairs: [[2,1],[12,-1],[13,1],[14,1]], order: 1, gain: 1, oid: 36, label: "ANTI-PUNISH (差し返し封じ)", color: "#38bdf8" }
-  };
-
-  function makeCode(pairs) {
-    const c = new Int8Array(64);
-    for (const [i, v] of pairs) c[i] = v;
-    return c;
-  }
-
   function packBossSoul(code, orderFlag, gainBit, originId, gen) {
-    const rank = encodeSparseRank(code);
-    const mStar = (rank * 4) + ((orderFlag & 1) * 2) + (gainBit & 1);
+    const mStar = encodeMStar26Bit(code, orderFlag, gainBit);
     const payload36 = (BigInt(mStar) << 10n) | (BigInt(originId & 0x3F) << 4n) | BigInt(gen & 0xF);
     const crc = crc4Itu(payload36);
     const word40 = (payload36 << 4n) | BigInt(crc);
     let s = "";
     for (let sh = 35; sh >= 0; sh -= 5) s += CROCKFORD[Number((word40 >> BigInt(sh)) & 31n)];
-    return { packet: `H2A-${s.slice(0,4)}-${s.slice(4)}`, mStar };
+    return { packet: `H2A-${s.slice(0,4)}-${s.slice(4)}`, mStar, generation: gen & 0xF };
   }
 
   function unpackBossSoul(str) {
@@ -591,9 +634,992 @@
     return { code: decodeSparseRank(rank), mStar, orderFlag: (mStar >> 1) & 1, gainBit: mStar & 1, originId, gen };
   }
 
-  // --- Duel Arena (identical to Python duel_arena.py) ---
+  // --- Layer 2: Game-Agnostic CausalDelayGuard (bit-exact with causal_delay.py) ---
+  class CausalDelayGuardJS {
+    constructor(delayFrames) {
+      if (delayFrames < 9) throw new Error("delayFrames must be >= 9");
+      this.delayFrames = delayFrames;
+      this._queue = [];
+    }
+    reset(initialSnapshot) {
+      this._queue = [];
+      for (let i = 0; i <= this.delayFrames; i++) {
+        this._queue.push({ frame: 0, snap: initialSnapshot });
+      }
+    }
+    push(frame, snapshot) {
+      this._queue.push({ frame, snap: snapshot });
+      if (this._queue.length > this.delayFrames + 1) this._queue.shift();
+    }
+    observe(currentFrame) {
+      const head = this._queue[0];
+      const maxAllowed = Math.max(0, currentFrame - this.delayFrames);
+      if (head.frame > maxAllowed) throw new Error("Causal delay violation");
+      return head.snap;
+    }
+  }
+
+  // --- Layer 1: Game-Agnostic Iterative Synchrony Core (bit-exact with gear_brain_core.py) ---
+  function clampFinite(val, lo, hi, defVal = 0.0) {
+    const f = Number(val);
+    if (!Number.isFinite(f)) return defVal;
+    if (f < lo) return lo;
+    if (f > hi) return hi;
+    return f;
+  }
+
+  function mulberry32Next(state) {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul((t ^ (t >>> 15)) >>> 0, (t | 1) >>> 0) >>> 0;
+    const inner = Math.imul((t ^ (t >>> 7)) >>> 0, (t | 61) >>> 0) >>> 0;
+    t = (t ^ ((t + inner) >>> 0)) >>> 0;
+    const u = (t ^ (t >>> 14)) >>> 0;
+    return [state, (u / 4294967296.0) * 2.0 - 1.0];
+  }
+
+  const _FROZEN_CORE_WEIGHTS_CACHE = new Map();
+  function frozenCoreWeights(seed) {
+    const key = seed >>> 0;
+    if (_FROZEN_CORE_WEIGHTS_CACHE.has(key)) return _FROZEN_CORE_WEIGHTS_CACHE.get(key);
+    let st = key;
+    function mat(rows, cols, scale) {
+      const out = [];
+      for (let r = 0; r < rows; r++) {
+        const row = new Array(cols);
+        for (let c = 0; c < cols; c++) {
+          const res = mulberry32Next(st);
+          st = res[0];
+          row[c] = res[1] * scale;
+        }
+        out.push(row);
+      }
+      return out;
+    }
+    const weights = {
+      wRec: mat(8, 8, 0.24),
+      wIn: mat(8, 8, 0.32),
+      wObs: mat(8, 4, 0.28),
+      wOut: mat(8, 8, 0.22),
+      wSync: mat(8, 8, 0.18)
+    };
+    _FROZEN_CORE_WEIGHTS_CACHE.set(key, weights);
+    return weights;
+  }
+
+  function cosineSync(a, b) {
+    let dot = 0.0, na = 0.0, nb = 0.0;
+    for (let i = 0; i < 8; i++) {
+      const ai = a[i], bi = b[i];
+      dot += ai * bi;
+      na += ai * ai;
+      nb += bi * bi;
+    }
+    if (na < 1e-12 && nb < 1e-12) return 1.0;
+    if (na < 1e-12 || nb < 1e-12) return 0.0;
+    return Math.max(-1.0, Math.min(1.0, dot / Math.sqrt(na * nb)));
+  }
+
+  function shouldSwitchGearCode(activeMStar, candMStar, curScore, candScore, hystMargin, emaSurp, switchCd, candNonzero, surpThresh) {
+    if (switchCd > 0) return false;
+    if (candMStar === activeMStar) return false;
+    return (candScore >= curScore + hystMargin) || (emaSurp > surpThresh && candNonzero);
+  }
+
+  class GearBrainCoreJS {
+    constructor(cfg) {
+      this.cfg = Object.assign({
+        numConditions: 8,
+        numActions: 8,
+        latentDim: 8,
+        maxThinkTicks: 4,
+        paramDim: 2,
+        delayFrames: 10,
+        forgettingLambda: 0.9975,
+        surpriseForgettingLambda: 0.972,
+        surpriseZThreshold: 2.2,
+        gearSwitchCooldown: 24,
+        gearSwitchHysteresis: 0.15,
+        gearQuantThreshold: 0.42,
+        probeUncertaintyThreshold: 0.52,
+        probeCooldown: 36,
+        priorAnchorWeight: 1.25,
+        syncExitMargin: 0.75,
+        syncExitCoherence: 0.72,
+        paramInitStep: 0.76,
+        paramMinStep: 0.04,
+        paramMaxStep: 0.76,
+        normalRmsMean: 0.085,
+        normalRmsStd: 0.095,
+        coreSeed: 20260401
+      }, cfg || {});
+
+      this._hasLoadedSoul = false;
+      this._wPrior = Array.from({ length: 8 }, () => new Array(8).fill(0.0));
+      this._loadedSoulCode = new Int8Array(64);
+      this._orderPrior = 0;
+      this._gainPrior = 1;
+      this._loadedGeneration = 0;
+
+      this._wFast = Array.from({ length: 8 }, () => new Array(8).fill(0.0));
+      this._visitCounts = Array.from({ length: 8 }, () => new Array(8).fill(0.0));
+      this._transEma = Array.from({ length: 8 }, () => new Array(8).fill(0.0));
+      this._transCounts = Array.from({ length: 8 }, () => new Array(8).fill(0.0));
+      this._gearCode = new Int8Array(64);
+      this._orderFlag = 0;
+      this._gainBit = 1;
+      this._mStar = 1;
+      this._maxCommitHist = Math.max(24, this.cfg.delayFrames + 16);
+
+      this.reset();
+    }
+
+    get lastCommitAction() { return this._lastCommitAction; }
+    get framesSinceCommit() { return this._framesSinceCommit; }
+    get paramVec() { return this._paramVec; }
+    get gearCode() { return this._gearCode; }
+    get orderFlag() { return this._orderFlag; }
+    get gainBit() { return this._gainBit; }
+    get mStar() { return this._mStar; }
+
+    hasMutated() {
+      if (!this._hasLoadedSoul) {
+        for (let i = 0; i < 64; i++) if (this._gearCode[i] !== 0) return true;
+        return false;
+      }
+      if (this._orderFlag !== this._orderPrior || this._gainBit !== this._gainPrior) return true;
+      for (let i = 0; i < 64; i++) if (this._gearCode[i] !== this._loadedSoulCode[i]) return true;
+      return false;
+    }
+
+    currentGeneration() {
+      if (this._hasLoadedSoul) {
+        return this.hasMutated() ? Math.min(15, this._loadedGeneration + 1) : this._loadedGeneration;
+      }
+      for (let i = 0; i < 64; i++) if (this._gearCode[i] !== 0) return 1;
+      return 0;
+    }
+
+    loadSoulAnchor(code, orderFlag, gainBit, generation) {
+      this._hasLoadedSoul = true;
+      this._loadedSoulCode = new Int8Array(64);
+      for (let i = 0; i < 64; i++) this._loadedSoulCode[i] = code[i] | 0;
+      this._orderPrior = orderFlag & 1;
+      this._gainPrior = gainBit & 1;
+      this._loadedGeneration = Math.max(0, Math.min(15, generation | 0));
+      const wp = this.cfg.priorAnchorWeight;
+      for (let c = 0; c < 8; c++) {
+        for (let a = 0; a < 8; a++) {
+          this._wPrior[c][a] = this._loadedSoulCode[c * 8 + a] * wp;
+        }
+      }
+      this.sleepReset();
+    }
+
+    clearSoulAnchor() {
+      this._hasLoadedSoul = false;
+      this._loadedSoulCode = new Int8Array(64);
+      this._orderPrior = 0;
+      this._gainPrior = 1;
+      this._loadedGeneration = 0;
+      for (let c = 0; c < 8; c++) this._wPrior[c].fill(0.0);
+      this.sleepReset();
+    }
+
+    sleepReset() {
+      for (let c = 0; c < 8; c++) {
+        this._wFast[c].fill(0.0);
+        this._visitCounts[c].fill(0.0);
+        this._transEma[c].fill(0.0);
+        this._transCounts[c].fill(0.0);
+      }
+      this._latentZ = new Array(8).fill(0.0);
+      this._syncHistory = [];
+      this._predQueue = [];
+      this._actionTrace = [];
+      this._commitHistory = [];
+      this._stepCount = 0;
+      this._emaSurprise = 0.0;
+      this._surpriseStreak = 0;
+      this._evidenceMass = 0.0;
+      this._switchCd = 0;
+      this._probeCd = 0;
+      this._lastProbe = false;
+      this._lastCommitAction = -1;
+      this._framesSinceCommit = 999;
+      this._dominantOrderPair = [-1, -1];
+      this._orderAsymScore = 0.0;
+      this._paramCenter = new Array(this.cfg.paramDim).fill(0.0);
+      this._paramVec = new Array(this.cfg.paramDim).fill(0.0);
+      this._paramBaselineRew = 0.0;
+      this._paramHasBaseline = false;
+      this._paramAxisCursor = 0;
+      this._paramSign = -1.0;
+      this._paramStepScale = this.cfg.paramInitStep;
+      this._paramTrialSamples = 0;
+      this._paramTrialRewSum = 0.0;
+      this._paramSwitchStep = 0;
+      this._paramBadStreak = 0;
+      this._paramAxisFlipped = false;
+      this._priorScale = 1.0;
+      this._rewardEma = 0.0;
+      this._rollbackSnapshot = null;
+      this._rollbackWindow = 0;
+      this._rollbackNegEvents = 0;
+
+      if (this._hasLoadedSoul) {
+        this._gearCode = new Int8Array(this._loadedSoulCode);
+        this._orderFlag = this._orderPrior;
+        this._gainBit = this._gainPrior;
+      } else {
+        this._gearCode = new Int8Array(64);
+        this._orderFlag = 0;
+        this._gainBit = 1;
+      }
+      this._mStar = encodeMStar26Bit(this._gearCode, this._orderFlag, this._gainBit);
+    }
+
+    reset() { this.sleepReset(); }
+
+    _quantizeTop4() {
+      const thresh = this.cfg.gearQuantThreshold;
+      const cands = [];
+      for (let c = 0; c < 8; c++) {
+        const prRow = this._wPrior[c];
+        const faRow = this._wFast[c];
+        const base = c << 3;
+        for (let a = 0; a < 8; a++) {
+          const val = prRow[a] * this._priorScale + faRow[a];
+          const av = Math.abs(val);
+          if (av >= thresh) cands.push([av, base + a, val > 0.0 ? 1 : -1]);
+        }
+      }
+      cands.sort((x, y) => (y[0] !== x[0] ? (y[0] - x[0]) : (x[1] - y[1])));
+      const code = new Int8Array(64);
+      let score = 0.0;
+      const lim = Math.min(4, cands.length);
+      for (let i = 0; i < lim; i++) {
+        code[cands[i][1]] = cands[i][2];
+        score += cands[i][0];
+      }
+      return { code, score };
+    }
+
+    _scoreCode(code) {
+      let s = 0.0;
+      for (let idx = 0; idx < 64; idx++) {
+        const v = code[idx];
+        if (v !== 0) {
+          s += v * (this._wPrior[idx >> 3][idx & 7] * this._priorScale + this._wFast[idx >> 3][idx & 7]);
+        }
+      }
+      return s;
+    }
+
+    _updateGenericParamSearch(rew, primaryCommitStep) {
+      const prevCenter = this._paramCenter;
+      const pDim = prevCenter.length;
+      let center = prevCenter.slice();
+      let curVec = this._paramVec.slice();
+
+      if (this._surpriseStreak >= 4) {
+        this._paramStepScale = Math.max(this._paramStepScale, this.cfg.paramInitStep);
+        if (this._paramHasBaseline && rew !== 0.0) {
+          this._paramBaselineRew = Math.max(0.0, 0.75 * this._paramBaselineRew + 0.25 * Math.max(0.0, rew));
+        }
+      }
+
+      if (rew === 0.0) {
+        this._paramCenter = center;
+        this._paramVec = curVec;
+        return;
+      }
+
+      if (!this._paramHasBaseline) {
+        if (rew <= -1.2) {
+          this._paramHasBaseline = true;
+          this._paramBaselineRew = 0.0;
+          this._paramAxisCursor = 0;
+          this._paramSign = -1.0;
+          this._paramAxisFlipped = false;
+          this._paramTrialSamples = 0;
+          this._paramTrialRewSum = 0.0;
+          this._paramBadStreak = 0;
+          curVec = center.slice();
+          curVec[0] = clampFinite(center[0] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+          this._paramSwitchStep = this._stepCount;
+          this._paramCenter = center;
+          this._paramVec = curVec;
+          return;
+        }
+        this._paramTrialSamples += 1;
+        this._paramTrialRewSum += rew;
+        if (this._paramTrialSamples < 2) {
+          this._paramCenter = center;
+          this._paramVec = curVec;
+          return;
+        }
+        const meanInit = this._paramTrialRewSum / this._paramTrialSamples;
+        this._paramTrialSamples = 0;
+        this._paramTrialRewSum = 0.0;
+        this._paramBadStreak = 0;
+        if (meanInit >= 0.3) {
+          this._paramBaselineRew = Math.max(this._paramBaselineRew, meanInit);
+          this._paramSwitchStep = this._stepCount;
+          this._paramCenter = center;
+          this._paramVec = center.slice();
+          this._paramHasBaseline = false;
+          return;
+        }
+        this._paramHasBaseline = true;
+        this._paramBaselineRew = Math.max(0.0, meanInit);
+        this._paramAxisCursor = 0;
+        this._paramSign = -1.0;
+        this._paramAxisFlipped = false;
+        curVec = center.slice();
+        curVec[0] = clampFinite(center[0] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+        this._paramSwitchStep = this._stepCount;
+        this._paramCenter = center;
+        this._paramVec = curVec;
+        return;
+      }
+
+      // 1. Causal delay alignment: ignore rewards caused before the current param_vec switch
+      const causalOk = primaryCommitStep >= 0
+        ? (primaryCommitStep >= this._paramSwitchStep)
+        : ((this._stepCount - this._paramSwitchStep) >= this.cfg.delayFrames);
+      if (!causalOk) {
+        this._paramCenter = center;
+        this._paramVec = curVec;
+        return;
+      }
+
+      // 3. Strong penalty safety: pull center back toward origin and immediately flip sign
+      if (rew <= -1.2) {
+        this._paramTrialSamples = 0;
+        this._paramTrialRewSum = 0.0;
+        this._paramBadStreak = 0;
+        for (let d = 0; d < pDim; d++) {
+          center[d] *= 0.5;
+          if (Math.abs(center[d]) < 0.05) center[d] = 0.0;
+        }
+        const ax = this._paramAxisCursor;
+        const deltaAx = curVec[ax] - prevCenter[ax];
+        if (deltaAx * center[ax] >= 0.0) {
+          center[ax] = 0.0;
+        }
+        if (Math.abs(deltaAx) >= 1e-6) {
+          this._paramSign = deltaAx > 0.0 ? -1.0 : 1.0;
+        } else {
+          this._paramSign = prevCenter[ax] >= 0.0 ? -1.0 : 1.0;
+        }
+        this._paramAxisFlipped = true;
+        this._paramStepScale = Math.max(this.cfg.paramInitStep, this._paramStepScale);
+        this._paramBaselineRew = Math.max(0.0, this._paramBaselineRew * 0.5);
+        curVec = center.slice();
+        let proposed = clampFinite(center[ax] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+        if (Math.abs(proposed - center[ax]) < 1e-6) {
+          this._paramSign = -this._paramSign;
+          proposed = clampFinite(center[ax] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+        }
+        curVec[ax] = proposed;
+        this._paramSwitchStep = this._stepCount;
+        this._paramCenter = center;
+        this._paramVec = curVec;
+        return;
+      }
+
+      // High-reward stable exploitation: hold settled center without destructive perturbation
+      if (this._paramBaselineRew >= 0.80 && this._rewardEma >= 0.35 && this._emaSurprise < 0.8 && rew > 0.0) {
+        this._paramTrialSamples = 0;
+        this._paramTrialRewSum = 0.0;
+        this._paramBadStreak = 0;
+        this._paramCenter = center;
+        this._paramVec = center.slice();
+        return;
+      }
+
+      // 2. Windowed moving-average evaluation (prevent false negative-to-negative improvement)
+      this._paramTrialSamples += 1;
+      this._paramTrialRewSum += rew;
+      if (this._paramTrialSamples < 2) {
+        this._paramCenter = center;
+        this._paramVec = curVec;
+        return;
+      }
+
+      const meanRew = this._paramTrialRewSum / this._paramTrialSamples;
+      this._paramTrialSamples = 0;
+      this._paramTrialRewSum = 0.0;
+
+      if (meanRew > this._paramBaselineRew + 1e-6 && meanRew > 0.0) {
+        center = curVec.slice();
+        this._paramBaselineRew = meanRew;
+        this._paramBadStreak = 0;
+        this._paramStepScale = Math.min(this.cfg.paramMaxStep, this._paramStepScale * 1.04);
+        this._paramAxisCursor = (this._paramAxisCursor + 1) % pDim;
+        this._paramSign = center[this._paramAxisCursor] < -1e-6 ? -1.0 : 1.0;
+        this._paramAxisFlipped = false;
+      } else if (meanRew < this._paramBaselineRew - 1e-6 || meanRew <= 0.0) {
+        this._paramBadStreak += 1;
+        if (this._paramBadStreak >= 2 && meanRew < -0.15) {
+          for (let d = 0; d < pDim; d++) {
+            center[d] *= 0.5;
+            if (Math.abs(center[d]) < 0.05) center[d] = 0.0;
+          }
+          this._paramSign = -this._paramSign;
+          this._paramAxisFlipped = true;
+          this._paramStepScale = Math.max(this.cfg.paramInitStep, this._paramStepScale);
+          this._paramBaselineRew = Math.max(0.0, this._paramBaselineRew * 0.5);
+          this._paramBadStreak = 0;
+        } else if (!this._paramAxisFlipped) {
+          this._paramSign = -this._paramSign;
+          this._paramAxisFlipped = true;
+        } else {
+          this._paramStepScale = Math.max(this.cfg.paramMinStep, this._paramStepScale * 0.72);
+          this._paramAxisCursor = (this._paramAxisCursor + 1) % pDim;
+          this._paramSign = center[this._paramAxisCursor] < -1e-6 ? -1.0 : 1.0;
+          this._paramAxisFlipped = false;
+        }
+      } else {
+        this._paramBadStreak = 0;
+        this._paramAxisCursor = (this._paramAxisCursor + 1) % pDim;
+        this._paramSign = -this._paramSign;
+        this._paramAxisFlipped = false;
+      }
+
+      curVec = center.slice();
+      let proposed = clampFinite(center[this._paramAxisCursor] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+      if (Math.abs(proposed - center[this._paramAxisCursor]) < 1e-6) {
+        this._paramSign = -this._paramSign;
+        proposed = clampFinite(center[this._paramAxisCursor] + this._paramSign * this._paramStepScale, -1.0, 1.0);
+      }
+      curVec[this._paramAxisCursor] = proposed;
+      this._paramSwitchStep = this._stepCount;
+      this._paramCenter = center;
+      this._paramVec = curVec;
+    }
+
+    step(args) {
+      this._stepCount += 1;
+      this._framesSinceCommit = Math.min(999, this._framesSinceCommit + 1);
+      this._switchCd = Math.max(0, this._switchCd - 1);
+      this._probeCd = Math.max(0, this._probeCd - 1);
+
+      const act4 = [
+        clampFinite(args.obsVec[0], -1e4, 1e4),
+        clampFinite(args.obsVec[1], -1e4, 1e4),
+        clampFinite(args.obsVec[2], -1e4, 1e4),
+        clampFinite(args.obsVec[3], -1e4, 1e4)
+      ];
+      const pred4 = [
+        clampFinite(args.zPred[0], -1e4, 1e4),
+        clampFinite(args.zPred[1], -1e4, 1e4),
+        clampFinite(args.zPred[2], -1e4, 1e4),
+        clampFinite(args.zPred[3], -1e4, 1e4)
+      ];
+      const phiT = new Array(8);
+      const baseLogitsT = new Array(8);
+      const validMask = new Array(8);
+      for (let i = 0; i < 8; i++) {
+        phiT[i] = clampFinite(args.phi[i], -10.0, 10.0);
+        baseLogitsT[i] = clampFinite(args.baseLogits[i], -1e4, 1e4);
+        validMask[i] = Boolean(args.validActionMask[i]);
+      }
+      const rew = clampFinite(args.rewardSignal || 0.0, -10.0, 10.0);
+      const adaptive = args.adaptive !== false;
+      const canDecide = Boolean(args.canDecide);
+      const probeMask = args.probeMask || null;
+      const commitMask = args.commitActionsMask || null;
+
+      // 1. Strictly Causal Exafference Observer
+      const pastPred = this._predQueue.length >= this.cfg.delayFrames ? this._predQueue[0] : act4;
+      this._predQueue.push(pred4);
+      if (this._predQueue.length > this.cfg.delayFrames + 1) this._predQueue.shift();
+
+      const e0 = act4[0] - pastPred[0];
+      const e1 = act4[1] - pastPred[1];
+      const e2 = act4[2] - pastPred[2];
+      const e3 = act4[3] - pastPred[3];
+      let rms = Math.sqrt((e0 * e0 + e1 * e1 + e2 * e2 + e3 * e3) * 0.25 + 1e-8);
+      if (this._lastProbe) rms *= 1.35;
+      const surpriseZ = (rms - this.cfg.normalRmsMean) / this.cfg.normalRmsStd;
+      this._emaSurprise = 0.72 * this._emaSurprise + 0.28 * Math.max(0.0, surpriseZ);
+
+      if (this._emaSurprise > this.cfg.surpriseZThreshold) {
+        this._surpriseStreak = Math.min(60, this._surpriseStreak + 1);
+      } else {
+        this._surpriseStreak = Math.max(0, this._surpriseStreak - 1);
+      }
+
+      // 2. Online W_fast & Transition Forgetting
+      const decay = this._surpriseStreak >= 4 ? this.cfg.surpriseForgettingLambda : this.cfg.forgettingLambda;
+      if (adaptive) {
+        for (let c = 0; c < 8; c++) {
+          const fRow = this._wFast[c];
+          const tRow = this._transEma[c];
+          for (let a = 0; a < 8; a++) {
+            fRow[a] *= decay;
+            if (this._surpriseStreak >= 4) tRow[a] *= 0.96;
+            else tRow[a] *= 0.999;
+          }
+        }
+        if (this._surpriseStreak >= 4) {
+          this._evidenceMass = Math.max(0.0, this._evidenceMass * 0.96);
+          if (this._hasLoadedSoul) this._priorScale = Math.max(0.15, this._priorScale * 0.94);
+        }
+      }
+
+      // 3. Causal Credit Assignment & Arbitrary-Pair Non-Commutative Transition Learning
+      let rolledBack = false;
+      let gearSwitched = false;
+      let primaryCommitStep = -1;
+
+      if (adaptive && rew !== 0.0) {
+        this._rewardEma = 0.82 * this._rewardEma + 0.18 * rew;
+        if (rew > 0.0) {
+          this._evidenceMass = Math.min(20.0, this._evidenceMass + 1.6);
+        } else if (rew <= -1.0) {
+          this._evidenceMass = Math.max(0.0, this._evidenceMass * 0.35);
+        } else {
+          this._evidenceMass = Math.min(20.0, this._evidenceMass + 0.5);
+        }
+
+        let primaryCommit = null;
+        let secondaryCommit = null;
+        for (let i = this._commitHistory.length - 1; i >= 0; i--) {
+          const entry = this._commitHistory[i];
+          const age = this._stepCount - entry[0];
+          if (age >= this.cfg.delayFrames && age <= 75) {
+            if (primaryCommit === null) {
+              primaryCommit = entry;
+            } else if (secondaryCommit === null && age <= 95) {
+              secondaryCommit = entry;
+              break;
+            }
+          }
+        }
+
+        if (primaryCommit !== null) {
+          primaryCommitStep = primaryCommit[0];
+          const phiC = primaryCommit[1], actC = primaryCommit[2], prevActC = primaryCommit[3], wasProbeC = primaryCommit[4];
+          const eta = 0.42 * (wasProbeC ? 1.55 : 1.0);
+          for (let c = 0; c < 8; c++) {
+            const pc = phiC[c];
+            if (pc > 0.0) {
+              const condW = c === 0 ? 0.30 : 1.0;
+              const nv = this._wFast[c][actC] + eta * condW * pc * rew;
+              this._wFast[c][actC] = Math.max(-3.5, Math.min(3.5, nv));
+            }
+          }
+          if (prevActC >= 0 && prevActC < 8 && prevActC !== actC) {
+            this._transEma[prevActC][actC] = 0.68 * this._transEma[prevActC][actC] + 0.32 * rew;
+            this._transCounts[prevActC][actC] += 1.0;
+          }
+          if (rew <= -1.2 || (wasProbeC && rew > 0.5)) {
+            this._switchCd = Math.min(this._switchCd, 2);
+          }
+          if (secondaryCommit !== null) {
+            const phiS = secondaryCommit[1], actS = secondaryCommit[2];
+            const etaS = 0.15;
+            for (let c = 0; c < 8; c++) {
+              const ps = phiS[c];
+              if (ps > 0.0) {
+                const condW = c === 0 ? 0.25 : 1.0;
+                const nv = this._wFast[c][actS] + etaS * condW * ps * rew;
+                this._wFast[c][actS] = Math.max(-3.5, Math.min(3.5, nv));
+              }
+            }
+          }
+        } else if (this._actionTrace.length >= this.cfg.delayFrames) {
+          const entryD = this._actionTrace[0];
+          const phiD = entryD[1], actD = entryD[2];
+          const etaD = 0.34;
+          for (let c = 0; c < 8; c++) {
+            const pd = phiD[c];
+            if (pd > 0.0) {
+              const condW = c === 0 ? 0.30 : 1.0;
+              const nv = this._wFast[c][actD] + etaD * condW * pd * rew;
+              this._wFast[c][actD] = Math.max(-3.5, Math.min(3.5, nv));
+            }
+          }
+        }
+
+        if (this._rollbackWindow > 0) {
+          if (rew < -0.2) this._rollbackNegEvents += 1;
+          if (this._rollbackSnapshot !== null) {
+            const snap = this._rollbackSnapshot;
+            if (this._rollbackNegEvents >= 2 && snap.refEma >= -0.05 && this._rewardEma < snap.refEma - 0.35) {
+              this._gearCode = new Int8Array(snap.code);
+              this._orderFlag = snap.orderFlag;
+              this._gainBit = snap.gainBit;
+              this._mStar = encodeMStar26Bit(this._gearCode, this._orderFlag, this._gainBit);
+              for (let c = 0; c < 8; c++) {
+                for (let a = 0; a < 8; a++) this._wFast[c][a] *= 0.85;
+              }
+              this._rollbackSnapshot = null;
+              this._rollbackWindow = 0;
+              this._rollbackNegEvents = 0;
+              this._switchCd = this.cfg.gearSwitchCooldown;
+              rolledBack = true;
+            }
+          }
+        }
+      }
+
+      if (this._rollbackWindow > 0) {
+        this._rollbackWindow -= 1;
+        if (this._rollbackWindow === 0) {
+          this._rollbackSnapshot = null;
+          this._rollbackNegEvents = 0;
+        }
+      }
+
+      // Discover dominant non-commutative pair
+      let bestPair = [-1, -1];
+      let bestAsym = 0.0;
+      for (let a = 0; a < 8; a++) {
+        const rowA = this._transEma[a];
+        for (let b = a + 1; b < 8; b++) {
+          const diff = rowA[b] - this._transEma[b][a];
+          const adiff = Math.abs(diff);
+          if (adiff > bestAsym) {
+            bestAsym = adiff;
+            bestPair = diff > 0.0 ? [a, b] : [b, a];
+          }
+        }
+      }
+      this._dominantOrderPair = bestPair;
+      this._orderAsymScore = bestAsym;
+
+      // 4. Generic Event-Free Continuous Parameter Exploration
+      const prevParamVec = this._paramVec;
+      if (adaptive) {
+        this._updateGenericParamSearch(rew, primaryCommitStep);
+      }
+      if (adaptive && rew <= -1.2) {
+        let paramChanged = prevParamVec.length !== this._paramVec.length;
+        if (!paramChanged) {
+          for (let d = 0; d < prevParamVec.length; d++) {
+            if (prevParamVec[d] !== this._paramVec[d]) {
+              paramChanged = true;
+              break;
+            }
+          }
+        }
+        if (paramChanged) {
+          for (let c = 0; c < 8; c++) {
+            for (let a = 0; a < 8; a++) this._wFast[c][a] *= 0.75;
+          }
+        }
+      }
+
+      // 5. Top-4 Sparse Ternary Quantization & Hysteresis Gear Switching
+      if (adaptive && !rolledBack) {
+        const qRes = this._quantizeTop4();
+        const candCode = qRes.code;
+        const candScore = qRes.score;
+        let candOrder;
+        if (this._hasLoadedSoul && bestAsym < 0.15) {
+          candOrder = this._orderPrior;
+        } else if (bestAsym >= 0.08) {
+          candOrder = bestPair[0] < bestPair[1] ? 1 : 0;
+        } else {
+          candOrder = this._orderFlag;
+        }
+        const candGain = this._hasLoadedSoul ? this._gainPrior : 1;
+        const candMStar = encodeMStar26Bit(candCode, candOrder, candGain);
+        const curScore = this._scoreCode(this._gearCode);
+        let candNonzero = false;
+        for (let i = 0; i < 64; i++) { if (candCode[i] !== 0) { candNonzero = true; break; } }
+
+        const soulAdversity = (!this._hasLoadedSoul) || (this._rewardEma < -0.10) || (this._emaSurprise > 1.5);
+        if (soulAdversity && shouldSwitchGearCode(this._mStar, candMStar, curScore, candScore, this.cfg.gearSwitchHysteresis, this._emaSurprise, this._switchCd, candNonzero, 1.2)) {
+          this._rollbackSnapshot = {
+            code: new Int8Array(this._gearCode),
+            orderFlag: this._orderFlag,
+            gainBit: this._gainBit,
+            refEma: this._rewardEma
+          };
+          this._rollbackWindow = 90;
+          this._rollbackNegEvents = 0;
+          this._gearCode = candCode;
+          this._orderFlag = candOrder;
+          this._gainBit = candGain;
+          this._mStar = candMStar;
+          this._switchCd = this.cfg.gearSwitchCooldown;
+          gearSwitched = true;
+        }
+      }
+
+      // 6. Epistemic Uncertainty
+      let maxAbsW = 0.0;
+      for (let c = 0; c < 8; c++) {
+        const prRow = this._wPrior[c];
+        const faRow = this._wFast[c];
+        for (let a = 0; a < 8; a++) {
+          const av = Math.abs(prRow[a] + faRow[a]);
+          if (av > maxAbsW) maxAbsW = av;
+        }
+      }
+      const peakNorm = Math.min(1.0, maxAbsW / 1.4);
+      const uncertainty = Math.max(0.05, Math.min(1.0, Math.exp(-0.20 * this._evidenceMass) * 0.75 + (1.0 - peakNorm) * 0.35));
+
+      // 7. True Iterative Latent & Synchrony Core Loop (t = 1..maxThinkTicks)
+      const { wRec, wIn, wObs, wOut, wSync } = frozenCoreWeights(this.cfg.coreSeed);
+
+      const inDrive = new Array(8);
+      const tAct0 = Math.tanh(act4[0]);
+      const tAct1 = Math.tanh(act4[1]);
+      const tAct2 = Math.tanh(act4[2]);
+      const tAct3 = Math.tanh(act4[3]);
+      for (let i = 0; i < 8; i++) {
+        const wi = wIn[i];
+        const wo = wObs[i];
+        const acc = (
+          wi[0] * phiT[0] + wi[1] * phiT[1] + wi[2] * phiT[2] + wi[3] * phiT[3] +
+          wi[4] * phiT[4] + wi[5] * phiT[5] + wi[6] * phiT[6] + wi[7] * phiT[7] +
+          wo[0] * tAct0 + wo[1] * tAct1 + wo[2] * tAct2 + wo[3] * tAct3
+        );
+        inDrive[i] = Math.tanh(acc);
+      }
+
+      const activeGears = [];
+      const gain = this._gainBit ? 1.35 : 0.70;
+      for (let idx = 0; idx < 64; idx++) {
+        const gv = this._gearCode[idx];
+        if (gv !== 0) activeGears.push([idx >> 3, idx & 7, gv * gain]);
+      }
+
+      const wEffBias = new Array(8).fill(0.0);
+      const orderDrive = new Array(8).fill(0.0);
+      if (adaptive) {
+        for (let a = 0; a < 8; a++) {
+          let wDot = 0.0;
+          for (let c = 0; c < 8; c++) {
+            const pc = phiT[c];
+            if (pc !== 0.0) wDot += (this._wPrior[c][a] * this._priorScale + this._wFast[c][a]) * pc;
+          }
+          wEffBias[a] = 0.55 * Math.tanh(wDot * 0.65);
+        }
+        const prevA = this._lastCommitAction;
+        if (prevA >= 0 && prevA < 8 && this._framesSinceCommit <= 28) {
+          const rowPrev = this._transEma[prevA];
+          for (let a = 0; a < 8; a++) {
+            if (a === prevA) {
+              if (bestPair[0] === prevA && bestAsym > 0.15) {
+                orderDrive[a] -= 0.65 * Math.min(2.0, bestAsym) * gain;
+              }
+            } else {
+              const asym = rowPrev[a] - this._transEma[a][prevA];
+              if (Math.abs(asym) > 0.05) {
+                orderDrive[a] += 1.45 * Math.tanh(asym * 0.85) * gain;
+              }
+            }
+          }
+        }
+        if (bestPair[0] >= 0 && bestAsym > 0.15) {
+          orderDrive[bestPair[0]] += 0.45 * Math.tanh(bestAsym * 0.65);
+        }
+      }
+
+      let zHistMean = null;
+      const histLen = this._syncHistory.length;
+      if (histLen > 0) {
+        const invH = 1.0 / histLen;
+        zHistMean = new Array(8);
+        for (let i = 0; i < 8; i++) {
+          let s = 0.0;
+          for (let h = 0; h < histLen; h++) s += this._syncHistory[h][i];
+          zHistMean[i] = s * invH;
+        }
+      }
+
+      const rawValid = [];
+      for (let a = 0; a < 8; a++) if (validMask[a]) rawValid.push(baseLogitsT[a]);
+      rawValid.sort((x, y) => y - x);
+      const rawMargin = rawValid.length >= 2 ? (rawValid[0] - rawValid[1]) : 10.0;
+
+      let zCurr = new Array(8);
+      for (let i = 0; i < 8; i++) zCurr[i] = 0.55 * this._latentZ[i] + 0.45 * inDrive[i];
+      let qVals = baseLogitsT.slice();
+      let synchrony = 0.0;
+      let thinkTicks = 1;
+      let probeActive = false;
+
+      const maxTicks = canDecide ? this.cfg.maxThinkTicks : 1;
+      const exploitStable = (this._rewardEma > 0.35) && (this._emaSurprise < 0.80);
+      const probeNeeded = (
+        adaptive && canDecide && probeMask !== null && this._probeCd === 0 &&
+        uncertainty >= this.cfg.probeUncertaintyThreshold && !exploitStable
+      );
+
+      for (let tick = 1; tick <= maxTicks; tick++) {
+        thinkTicks = tick;
+        const zPrev = zCurr;
+
+        const gearAct = new Array(8).fill(0.0);
+        if (adaptive && activeGears.length > 0) {
+          for (let g = 0; g < activeGears.length; g++) {
+            const cg = activeGears[g][0], ag = activeGears[g][1], gv = activeGears[g][2];
+            gearAct[ag] += gv * (phiT[cg] + 0.35 * zPrev[cg]);
+          }
+        }
+
+        const zNext = new Array(8);
+        let maxDz = 0.0;
+        for (let i = 0; i < 8; i++) {
+          const wr = wRec[i];
+          const recSum = (
+            wr[0] * zPrev[0] + wr[1] * zPrev[1] + wr[2] * zPrev[2] + wr[3] * zPrev[3] +
+            wr[4] * zPrev[4] + wr[5] * zPrev[5] + wr[6] * zPrev[6] + wr[7] * zPrev[7]
+          );
+          const uI = recSum + inDrive[i] + 0.28 * gearAct[i] + 0.22 * orderDrive[i];
+          const zi = Math.tanh(0.65 * zPrev[i] + 0.55 * uI);
+          zNext[i] = zi;
+          const dz = Math.abs(zi - zPrev[i]);
+          if (dz > maxDz) maxDz = dz;
+        }
+        zCurr = zNext;
+
+        const pairSync = new Array(8);
+        for (let i = 0; i < 8; i++) pairSync[i] = zCurr[i] * zCurr[(i + 1) & 7];
+        const temporalSync = cosineSync(zCurr, zPrev);
+        if (zHistMean !== null) {
+          const histSync = cosineSync(zCurr, zHistMean);
+          synchrony = 0.60 * temporalSync + 0.40 * histSync;
+        } else {
+          synchrony = temporalSync;
+        }
+
+        qVals = new Array(8).fill(-1e4);
+        for (let a = 0; a < 8; a++) {
+          if (!validMask[a]) continue;
+          const wo = wOut[a];
+          const ws = wSync[a];
+          const zRead = (
+            wo[0] * zCurr[0] + wo[1] * zCurr[1] + wo[2] * zCurr[2] + wo[3] * zCurr[3] +
+            wo[4] * zCurr[4] + wo[5] * zCurr[5] + wo[6] * zCurr[6] + wo[7] * zCurr[7]
+          );
+          const sRead = (
+            ws[0] * pairSync[0] + ws[1] * pairSync[1] + ws[2] * pairSync[2] + ws[3] * pairSync[3] +
+            ws[4] * pairSync[4] + ws[5] * pairSync[5] + ws[6] * pairSync[6] + ws[7] * pairSync[7]
+          );
+          let qa = baseLogitsT[a] + 0.45 * zRead + 0.35 * sRead;
+          if (adaptive) {
+            qa += 1.60 * gearAct[a] + wEffBias[a] + orderDrive[a];
+            if (tick >= 2) {
+              let visits = 0.0;
+              for (let c = 1; c < 8; c++) {
+                if (phiT[c] > 0.0) visits += this._visitCounts[c][a];
+              }
+              qa += 0.28 * uncertainty / Math.sqrt(1.0 + visits);
+              if (this._emaSurprise > 1.2 || this._rewardEma < -0.25) {
+                let negRisk = 0.0;
+                for (let c = 1; c < 8; c++) {
+                  if (phiT[c] > 0.0 && this._wFast[c][a] < 0.0) negRisk += this._wFast[c][a];
+                }
+                qa += 0.30 * negRisk;
+              }
+            }
+            if (probeNeeded && tick >= 2 && probeMask !== null && probeMask[a]) {
+              qa += 3.10 * Math.max(0.65, uncertainty);
+              probeActive = true;
+            }
+          }
+          qVals[a] = clampFinite(qa, -1e4, 1e4);
+        }
+
+        if (!canDecide) break;
+
+        const sortedQ = [];
+        for (let a = 0; a < 8; a++) if (validMask[a]) sortedQ.push(qVals[a]);
+        sortedQ.sort((x, y) => y - x);
+        const qMargin = sortedQ.length >= 2 ? (sortedQ[0] - sortedQ[1]) : 10.0;
+
+        const isComp = rawMargin < 0.50;
+        const effSyncThresh = isComp ? 0.995 : this.cfg.syncExitCoherence;
+        const effDzThresh = isComp ? 0.015 : 0.14;
+        const lowSurprise = (this._emaSurprise <= this.cfg.surpriseZThreshold * 0.50) && (surpriseZ <= this.cfg.surpriseZThreshold * 0.65);
+
+        if (
+          !probeNeeded &&
+          lowSurprise &&
+          uncertainty < 0.48 &&
+          qMargin >= this.cfg.syncExitMargin &&
+          synchrony >= effSyncThresh &&
+          maxDz <= effDzThresh
+        ) {
+          break;
+        }
+      }
+
+      // 8. Deterministic Action Selection & Trace Recording
+      let actionIdx = 0;
+      if (canDecide) {
+        let bestA = 0, bestQ = -1e12, foundValid = false;
+        for (let a = 0; a < 8; a++) {
+          if (validMask[a]) {
+            if (!foundValid || qVals[a] > bestQ) {
+              bestQ = qVals[a];
+              bestA = a;
+              foundValid = true;
+            }
+          }
+        }
+        actionIdx = foundValid ? bestA : 0;
+
+        if (probeMask !== null && probeMask[actionIdx]) probeActive = true;
+        if (probeActive && this._probeCd === 0) this._probeCd = this.cfg.probeCooldown;
+
+        for (let c = 0; c < 8; c++) {
+          if (phiT[c] > 0.0) this._visitCounts[c][actionIdx] += 1.0;
+        }
+
+        const isCommit = commitMask !== null ? Boolean(commitMask[actionIdx]) : true;
+        if (isCommit) {
+          this._commitHistory.push([this._stepCount, phiT, actionIdx, this._lastCommitAction, probeActive]);
+          if (this._commitHistory.length > this._maxCommitHist) this._commitHistory.shift();
+          this._lastCommitAction = actionIdx;
+          this._framesSinceCommit = 0;
+        }
+      }
+
+      this._actionTrace.push([this._stepCount, phiT, actionIdx]);
+      if (this._actionTrace.length > this.cfg.delayFrames + 1) this._actionTrace.shift();
+
+      this._latentZ = zCurr;
+      this._syncHistory.push(zCurr);
+      if (this._syncHistory.length > 4) this._syncHistory.shift();
+      this._lastProbe = probeActive;
+
+      return {
+        actionIdx,
+        paramVec: this._paramVec.slice(),
+        probeActive,
+        mStar: this._mStar,
+        gearCode: this._gearCode,
+        orderFlag: this._orderFlag,
+        gainBit: this._gainBit,
+        surpriseZ,
+        emaSurpriseZ: this._emaSurprise,
+        uncertainty,
+        thinkTicks,
+        synchrony,
+        generation: this.currentGeneration(),
+        gearSwitched,
+        rolledBack
+      };
+    }
+  }
+
+  // --- Duel Arena JS (bit-exact with Python duel_arena.py, with CausalDelayGuard & P1A-3 continuous mod) ---
   class DuelArenaJS {
-    constructor() { this.reset(); }
+    constructor() {
+      this.delayFrames = SPEC.observation.delay_frames;
+      this.delayGuard = new CausalDelayGuardJS(this.delayFrames);
+      this.reset();
+    }
     reset() {
       const a = SPEC.arena, ps = SPEC.player, bs = SPEC.boss;
       this.frame = 0;
@@ -604,9 +1630,9 @@
       this.events = [];
       this.done = false;
       this.winner = "";
-      this.delayQueue = [];
-      const snap0 = this._snap();
-      for (let i = 0; i <= SPEC.observation.delay_frames; i++) this.delayQueue.push(snap0);
+      this._activeWindupFrames = bs.attacks.slash.windup_frames;
+      this._activeLungeScale = 1.0;
+      this.delayGuard.reset(this._snap());
     }
     _snap() {
       let nearX = this.p.x, bestD = 999;
@@ -622,9 +1648,9 @@
       };
     }
     getDelayedObs() {
-      const s = this.delayQueue[0];
+      const s = this.delayGuard.observe(this.frame);
       return {
-        currentFrame: this.frame, observedFrame: s.frame, delayFrames: SPEC.observation.delay_frames,
+        currentFrame: this.frame, observedFrame: s.frame, delayFrames: this.delayFrames,
         bossX: this.b.x, bossVx: this.b.vx, bossFacing: this.b.facing,
         bossHpRatio: this.b.hp / SPEC.boss.max_hp, bossStRatio: this.b.st / SPEC.boss.max_stamina,
         bossState: this.b.state, bossSf: this.b.sf, bossCf: this.b.cf,
@@ -638,7 +1664,7 @@
       const d = SPEC.player.dodge;
       return this.p.state === PState.DODGE && this.p.sf >= d.iframe_start && this.p.sf <= d.iframe_end;
     }
-    step(pIn, bAct) {
+    step(pIn, bAct, windupDelta = 0, lungeScale = 1.0) {
       if (this.done) return this.lastEvent;
       const a = SPEC.arena, ps = SPEC.player, bs = SPEC.boss, atk = bs.attacks;
       const p = this.p, b = this.b;
@@ -687,24 +1713,39 @@
         b.vx = 0; b.hit = false;
         let act = bAct;
         if (act === BAct.FEINT && b.cf >= bs.max_consecutive_feints) act = BAct.DELAY_SLASH;
-        if (act === BAct.SLASH && b.st >= atk.slash.stamina_cost) { b.st -= atk.slash.stamina_cost; b.state = BState.SLASH_WINDUP; b.sf = 0; b.cf = 0; }
-        else if (act === BAct.DELAY_SLASH && b.st >= atk.delay_slash.stamina_cost) { b.st -= atk.delay_slash.stamina_cost; b.state = BState.DELAY_WINDUP; b.sf = 0; b.cf = 0; }
-        else if (act === BAct.THRUST && b.st >= atk.thrust.stamina_cost) { b.st -= atk.thrust.stamina_cost; b.state = BState.THRUST_WINDUP; b.sf = 0; b.cf = 0; }
-        else if (act === BAct.FEINT && b.st >= atk.feint.stamina_cost) { b.st -= atk.feint.stamina_cost; b.state = BState.FEINT_WINDUP; b.sf = 0; b.cf++; }
-        else if (act === BAct.STEP_CHASE && b.st >= atk.step_chase.stamina_cost) { b.st -= atk.step_chase.stamina_cost; b.state = BState.STEP_CHASE; b.sf = 0; }
-        else if (act === BAct.APPROACH) { b.state = BState.APPROACH; b.vx = b.facing * bs.move_speed; b.sf++; }
-        else if (act === BAct.RETREAT) { b.state = BState.APPROACH; b.vx = -b.facing * bs.move_speed * 0.8; b.sf++; }
-        else { b.state = BState.IDLE; b.sf = 0; }
+        if (act === BAct.SLASH && b.st >= atk.slash.stamina_cost) {
+          b.st -= atk.slash.stamina_cost; b.state = BState.SLASH_WINDUP; b.sf = 0; b.cf = 0;
+          this._activeWindupFrames = clampWindupFrames(atk.slash.windup_frames, windupDelta);
+          this._activeLungeScale = clampLungeScale(lungeScale);
+        } else if (act === BAct.DELAY_SLASH && b.st >= atk.delay_slash.stamina_cost) {
+          b.st -= atk.delay_slash.stamina_cost; b.state = BState.DELAY_WINDUP; b.sf = 0; b.cf = 0;
+          this._activeWindupFrames = clampWindupFrames(atk.delay_slash.windup_frames, windupDelta);
+          this._activeLungeScale = clampLungeScale(lungeScale);
+        } else if (act === BAct.THRUST && b.st >= atk.thrust.stamina_cost) {
+          b.st -= atk.thrust.stamina_cost; b.state = BState.THRUST_WINDUP; b.sf = 0; b.cf = 0;
+          this._activeWindupFrames = clampWindupFrames(atk.thrust.windup_frames, windupDelta);
+          this._activeLungeScale = clampLungeScale(lungeScale);
+        } else if (act === BAct.FEINT && b.st >= atk.feint.stamina_cost) {
+          b.st -= atk.feint.stamina_cost; b.state = BState.FEINT_WINDUP; b.sf = 0; b.cf++;
+        } else if (act === BAct.STEP_CHASE && b.st >= atk.step_chase.stamina_cost) {
+          b.st -= atk.step_chase.stamina_cost; b.state = BState.STEP_CHASE; b.sf = 0;
+        } else if (act === BAct.APPROACH) {
+          b.state = BState.APPROACH; b.vx = b.facing * bs.move_speed; b.sf++;
+        } else if (act === BAct.RETREAT) {
+          b.state = BState.APPROACH; b.vx = -b.facing * bs.move_speed * 0.8; b.sf++;
+        } else {
+          b.state = BState.IDLE; b.sf = 0;
+        }
       } else {
         b.sf++; b.vx = 0;
-        if (b.state === BState.SLASH_WINDUP && b.sf >= atk.slash.windup_frames) { b.state = BState.SLASH_ACTIVE; b.sf = 0; b.hit = false; }
-        else if (b.state === BState.SLASH_ACTIVE) { b.vx = b.facing * atk.slash.lunge_speed; if (b.sf >= atk.slash.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.SLASH_RECOVER; b.sf = 0; b.vx = 0; } }
+        if (b.state === BState.SLASH_WINDUP && b.sf >= this._activeWindupFrames) { b.state = BState.SLASH_ACTIVE; b.sf = 0; b.hit = false; }
+        else if (b.state === BState.SLASH_ACTIVE) { b.vx = b.facing * atk.slash.lunge_speed * this._activeLungeScale; if (b.sf >= atk.slash.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.SLASH_RECOVER; b.sf = 0; b.vx = 0; } }
         else if (b.state === BState.SLASH_RECOVER && b.sf >= atk.slash.recover_frames) { b.state = BState.IDLE; b.sf = 0; }
-        else if (b.state === BState.DELAY_WINDUP && b.sf >= atk.delay_slash.windup_frames) { b.state = BState.DELAY_ACTIVE; b.sf = 0; b.hit = false; }
-        else if (b.state === BState.DELAY_ACTIVE) { b.vx = b.facing * atk.delay_slash.lunge_speed; if (b.sf >= atk.delay_slash.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.DELAY_RECOVER; b.sf = 0; b.vx = 0; } }
+        else if (b.state === BState.DELAY_WINDUP && b.sf >= this._activeWindupFrames) { b.state = BState.DELAY_ACTIVE; b.sf = 0; b.hit = false; }
+        else if (b.state === BState.DELAY_ACTIVE) { b.vx = b.facing * atk.delay_slash.lunge_speed * this._activeLungeScale; if (b.sf >= atk.delay_slash.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.DELAY_RECOVER; b.sf = 0; b.vx = 0; } }
         else if (b.state === BState.DELAY_RECOVER && b.sf >= atk.delay_slash.recover_frames) { b.state = BState.IDLE; b.sf = 0; }
-        else if (b.state === BState.THRUST_WINDUP && b.sf >= atk.thrust.windup_frames) { b.state = BState.THRUST_ACTIVE; b.sf = 0; b.hit = false; }
-        else if (b.state === BState.THRUST_ACTIVE) { b.vx = b.facing * atk.thrust.lunge_speed; if (b.sf >= atk.thrust.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.THRUST_RECOVER; b.sf = 0; b.vx = 0; } }
+        else if (b.state === BState.THRUST_WINDUP && b.sf >= this._activeWindupFrames) { b.state = BState.THRUST_ACTIVE; b.sf = 0; b.hit = false; }
+        else if (b.state === BState.THRUST_ACTIVE) { b.vx = b.facing * atk.thrust.lunge_speed * this._activeLungeScale; if (b.sf >= atk.thrust.active_frames) { if (!b.hit) events.push(Ev.BOSS_WHIFF); b.state = BState.THRUST_RECOVER; b.sf = 0; b.vx = 0; } }
         else if (b.state === BState.THRUST_RECOVER && b.sf >= atk.thrust.recover_frames) { b.state = BState.IDLE; b.sf = 0; }
         else if (b.state === BState.FEINT_WINDUP) { b.vx = b.facing * atk.feint.lunge_speed; const isParryWin = (p.state === PState.PARRY_STARTUP || p.state === PState.PARRY_ACTIVE || p.state === PState.PARRY_RECOVER); if (!b.hit && b.sf >= Math.floor(atk.feint.windup_frames / 2) && isParryWin) { events.push(Ev.BOSS_FEINT_BAITED_PARRY); b.hit = true; } if (b.sf >= atk.feint.windup_frames) { b.state = BState.FEINT_CANCEL; b.sf = 0; b.vx = 0; } }
         else if (b.state === BState.FEINT_CANCEL) { const isParryWin = (p.state === PState.PARRY_STARTUP || p.state === PState.PARRY_ACTIVE || p.state === PState.PARRY_RECOVER); if (!b.hit && isParryWin) { events.push(Ev.BOSS_FEINT_BAITED_PARRY); b.hit = true; } if (b.sf >= atk.feint.cancel_frames) { b.state = BState.IDLE; b.sf = 0; b.hit = false; } }
@@ -788,127 +1829,155 @@
         this.winner = (b.hp / bs.max_hp > p.hp / ps.max_hp) ? "boss" : (p.hp / ps.max_hp > b.hp / bs.max_hp) ? "player" : "draw";
       }
 
-      this.delayQueue.push(this._snap());
-      if (this.delayQueue.length > SPEC.observation.delay_frames + 1) this.delayQueue.shift();
+      this.delayGuard.push(this.frame, this._snap());
       return ev;
     }
   }
 
-  // --- Adaptive Boss Brain JS (mirrors Python tactical_adapter.py: direct 64-slot gear + causal Exafference + CTM) ---
+  // --- Layer 3: DuelArenaAdapterJS & AdaptiveBossBrainJS (bit-exact with tactical_adapter.py) ---
+  class DuelArenaAdapterJS {
+    constructor() {
+      this._maxStamina = SPEC.boss.max_stamina;
+      this._maxFeints = SPEC.boss.max_consecutive_feints;
+      const cmCfg = (SPEC.boss && SPEC.boss.continuous_modulation) || {};
+      this._windupMin = cmCfg.windup_delta_min !== undefined ? cmCfg.windup_delta_min : -4;
+      this._windupMax = cmCfg.windup_delta_max !== undefined ? cmCfg.windup_delta_max : 14;
+      this._lungeMin = cmCfg.lunge_scale_min !== undefined ? cmCfg.lunge_scale_min : 0.75;
+      this._lungeMax = cmCfg.lunge_scale_max !== undefined ? cmCfg.lunge_scale_max : 1.35;
+      this.COMMIT_MASK = [false, false, false, true, true, true, true, true];
+    }
+
+    computeConditionBasis(obs, dist, lastCommitAction, framesSinceCommit) {
+      const pSt = obs.pState;
+      const postFeint = ((lastCommitAction === BAct.FEINT && framesSinceCommit <= 28) || obs.bossCf > 0) ? 1.0 : 0.0;
+      return [
+        1.0,
+        dist <= 2.75 ? 1.0 : 0.0,
+        (dist > 2.55 && dist <= 3.45) ? 1.0 : 0.0,
+        dist > 3.15 ? 1.0 : 0.0,
+        (pSt === PState.PARRY_STARTUP || pSt === PState.PARRY_ACTIVE || pSt === PState.PARRY_RECOVER) ? 1.0 : 0.0,
+        pSt === PState.DODGE ? 1.0 : 0.0,
+        (pSt === PState.SHOT_CAST || pSt === PState.SHOT_RECOVER || obs.projCnt > 0) ? 1.0 : 0.0,
+        postFeint
+      ];
+    }
+
+    extractObsAndPrediction(obs) {
+      const predVx = obs.pvx * 0.85;
+      const predX = Math.max(0.0, Math.min(12.0, obs.px + predVx * obs.delayFrames));
+      const zPred = [predX / 12.0, predVx * 4.0, 0.0, 0.0];
+      const pSt = obs.pState;
+      const obsVec = [
+        obs.px / 12.0,
+        obs.pvx * 4.0,
+        (pSt === 2 || pSt === 3 || pSt === 4) ? 1.0 : 0.0,
+        obs.lastEvent / 8.0
+      ];
+      return { obsVec, zPred, predX };
+    }
+
+    extractReward(obs) {
+      const evList = (obs.delayedEvents && obs.delayedEvents.length > 0)
+        ? obs.delayedEvents
+        : (obs.lastEvent !== Ev.NONE ? [obs.lastEvent] : []);
+      let reward = 0.0;
+      for (const ev of evList) {
+        if (ev === Ev.BOSS_HIT_PLAYER) reward += 1.35;
+        else if (ev === Ev.BOSS_FEINT_BAITED_PARRY) reward += 0.68;
+        else if (ev === Ev.PLAYER_PARRIED_BOSS) reward -= 1.65;
+        else if (ev === Ev.PLAYER_SHOT_CRIT_STAGGER) reward -= 0.85;
+        else if (ev === Ev.PLAYER_DODGED_BOSS) reward -= 0.75;
+        else if (ev === Ev.BOSS_WHIFF) reward -= 0.45;
+        else if (ev === Ev.PLAYER_SHOT_HIT_BOSS) reward -= 0.60;
+        else if (ev === Ev.PLAYER_MELEE_HIT_BOSS) reward -= 0.65;
+      }
+      return reward;
+    }
+
+    mapParams(paramVec) {
+      const p0 = paramVec.length > 0 ? Math.max(-1.0, Math.min(1.0, Number(paramVec[0]))) : 0.0;
+      const p1 = paramVec.length > 1 ? Math.max(-1.0, Math.min(1.0, Number(paramVec[1]))) : 0.0;
+      const rawW = p0 < 0.0 ? (p0 * Math.abs(this._windupMin)) : (p0 * this._windupMax);
+      const wDelta = Math.max(this._windupMin, Math.min(this._windupMax, pyRound(rawW)));
+      const lScale = Math.max(this._lungeMin, Math.min(this._lungeMax, 1.0 + p1 * 0.35));
+      return [wDelta, lScale];
+    }
+
+    buildActionPriors(obs, dist) {
+      const stamina = obs.bossStRatio * this._maxStamina;
+      const canFeint = obs.bossCf < this._maxFeints;
+      const logits = new Array(8).fill(-1e6);
+      const valid = new Array(8).fill(false);
+      const probe = new Array(8).fill(false);
+
+      logits[BAct.IDLE] = 0.0; valid[BAct.IDLE] = true;
+      logits[BAct.APPROACH] = dist > 2.50 ? 2.05 : 0.15; valid[BAct.APPROACH] = true;
+      logits[BAct.RETREAT] = -0.65; valid[BAct.RETREAT] = true;
+
+      if (stamina >= 14.0 && dist <= 2.65) { logits[BAct.SLASH] = dist <= 2.55 ? 2.05 : 0.60; valid[BAct.SLASH] = true; }
+      if (stamina >= 20.0 && dist <= 2.85) { logits[BAct.DELAY_SLASH] = dist <= 2.75 ? 1.65 : 0.40; valid[BAct.DELAY_SLASH] = true; }
+      if (stamina >= 20.0 && dist <= 3.50) { logits[BAct.THRUST] = dist <= 3.45 ? 1.35 : 0.30; valid[BAct.THRUST] = true; }
+      if (canFeint && stamina >= 24.0 && dist <= 2.75) {
+        logits[BAct.FEINT] = 1.05; valid[BAct.FEINT] = true;
+        if (dist >= 1.6 && dist <= 2.75 && stamina >= 24.0) probe[BAct.FEINT] = true;
+      }
+      if (stamina >= 22.0 && dist > 3.05) {
+        logits[BAct.STEP_CHASE] = (dist > 3.40 && stamina >= 35.0) ? 2.15 : (dist > 3.20 ? 1.75 : 1.25);
+        valid[BAct.STEP_CHASE] = true;
+      }
+      return { logits, valid, probe };
+    }
+  }
+
   class AdaptiveBossBrainJS {
     constructor() {
       this.adaptive = true;
-      this.loadedSoul = null;
-      this._initFrozenCore();
+      const obsCfg = SPEC.observation;
+      this.core = new GearBrainCoreJS({
+        delayFrames: obsCfg.delay_frames,
+        surpriseZThreshold: obsCfg.exafference_surprise_z_threshold,
+        gearSwitchCooldown: obsCfg.gear_switch_cooldown_frames,
+        gearSwitchHysteresis: obsCfg.gear_switch_hysteresis_margin,
+        probeUncertaintyThreshold: obsCfg.feint_probe_uncertainty_threshold,
+        probeCooldown: obsCfg.feint_probe_cooldown_frames
+      });
+      this.adapter = new DuelArenaAdapterJS();
       this.reset();
     }
-    _initFrozenCore() {
-      // Deterministic frozen 8-unit CTM readout & gear projections (read-only)
-      let s = 421337;
-      const randn = () => {
-        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-        const u1 = Math.max(1e-6, s / 4294967296);
-        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-        const u2 = s / 4294967296;
-        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-      };
-      this._wRec = Float32Array.from({ length: 64 }, () => randn() * 0.16);
-      this._wIn  = Float32Array.from({ length: 8 * 9 }, () => randn() * 0.22);
-      this._wAct = Float32Array.from({ length: 64 }, () => randn() * 0.14);
-    }
-    reset() {
-      this.smc = { dodge: 0, parry: 0, kite: 0, punish: 0, guard: 0, mass: 0, prevP: PState.IDLE, prevEv: Ev.NONE };
-      this.predQueue = [];
-      this.emaSurp = 0;
-      this.switchCd = 0;
-      this.probeCd = 0;
-      this.lastCommit = BAct.IDLE;
-      this.framesSinceCommit = 999;
+
+    sleepReset() {
+      this.core.sleepReset();
+      this.smc = { dodge: 0, parry: 0, kite: 0, punish: 0, guard: 0, mass: 0, prevP: PState.IDLE };
       this.decisionCount = 0;
-      this.lastProbe = false;
       this.switchCount = 0;
       this.probeCount = 0;
-      this.h = new Float32Array(8);
-      if (this.loadedSoul) {
-        this.applyProfile(this.loadedSoul.profile, this.loadedSoul.code);
-        this.soulLockFrames = 90;
-      } else {
-        this.applyProfile("standard", null);
-        this.soulLockFrames = 0;
-      }
+      this.lastProbe = false;
     }
-    applyProfile(name, customCode) {
-      const pr = PROFILES[name] || PROFILES.standard;
-      this.profile = name;
-      this.code = customCode ? new Int8Array(customCode) : makeCode(pr.pairs);
-      this.order = this.loadedSoul && customCode ? this.loadedSoul.orderFlag : pr.order;
-      this.gain = this.loadedSoul && customCode ? this.loadedSoul.gainBit : pr.gain;
-      this.oid = pr.oid;
-      const pk = packBossSoul(this.code, this.order, this.gain, this.oid, 1);
-      this.mStar = pk.mStar;
-      this.packet = pk.packet;
+
+    reset() { this.sleepReset(); }
+
+    loadSoul(packetStr) {
+      const dec = unpackBossSoul(packetStr);
+      this.core.loadSoulAnchor(dec.code, dec.orderFlag, dec.gainBit, dec.gen);
+      this.smc = { dodge: 0, parry: 0, kite: 0, punish: 0, guard: 0, mass: 0, prevP: PState.IDLE };
+      this.decisionCount = 0;
+      this.switchCount = 0;
+      this.probeCount = 0;
+      this.lastProbe = false;
+      return dec;
     }
-    _stepCTM(obs, gain, maxTicks) {
-      const x = [
-        (obs.px - obs.bossX) / 12.0, obs.pvx * 4.0, obs.bossStRatio,
-        obs.pState / 11.0, this.smc.dodge, this.smc.parry,
-        this.smc.kite, this.smc.punish, this.smc.guard
-      ];
-      const u = new Float32Array(8);
-      for (let i = 0; i < 8; i++) {
-        let acc = 0;
-        for (let j = 0; j < 9; j++) acc += this._wIn[i * 9 + j] * x[j];
-        u[i] = acc;
-      }
-      let ticks = 1;
-      for (let t = 0; t < maxTicks; t++) {
-        ticks = t + 1;
-        let diff2 = 0;
-        const hNext = new Float32Array(8);
-        const phase = gain * (((t < 2) !== Boolean(this.order)) ? 1.0 : 0.55);
-        for (let i = 0; i < 8; i++) {
-          let pre = u[i];
-          for (let j = 0; j < 8; j++) pre += this._wRec[i * 8 + j] * this.h[j];
-          // Sparse gear modulation on CTM state
-          let gMod = 0;
-          for (let k = i; k < 64; k += 8) if (this.code[k] !== 0) gMod += this.code[k] * phase * 0.14;
-          const val = 0.78 * this.h[i] + 0.22 * Math.tanh(pre + gMod);
-          const d = val - this.h[i];
-          diff2 += d * d;
-          hNext[i] = val;
-        }
-        this.h = hNext;
-        if (t >= 1 && Math.sqrt(diff2) < 0.06) break;
-      }
-      const bias = new Float32Array(8);
-      for (let a = 0; a < 8; a++) {
-        let acc = 0;
-        for (let j = 0; j < 8; j++) acc += this._wAct[a * 8 + j] * this.h[j];
-        bias[a] = 0.12 * Math.tanh(acc);
-      }
-      return { ticks, bias };
+
+    exportSoul() {
+      return packBossSoul(this.core.gearCode, this.core.orderFlag, this.core.gainBit, 37, this.core.currentGeneration());
     }
-    decide(obs) {
-      const t0 = performance.now();
-      this.framesSinceCommit = Math.min(999, this.framesSinceCommit + 1);
 
-      // 1. Strictly Causal World-Coord Exafference (pure player kinematics, zero boss Reafference)
-      const predVx = obs.pvx * 0.85;
-      const predX = Math.max(0, Math.min(12, obs.px + predVx * obs.delayFrames));
-      const zPred = [predX / 12.0, predVx * 4.0, 0.0, 0.0];
-      const def = (obs.pState === PState.DODGE || obs.pState === PState.PARRY_STARTUP || obs.pState === PState.PARRY_ACTIVE) ? 1 : 0;
-      const act4 = [obs.px / 12.0, obs.pvx * 4.0, def, obs.lastEvent / 8.0];
-      const pastPred = this.predQueue.length >= obs.delayFrames ? this.predQueue[0] : act4;
-      this.predQueue.push(zPred);
-      if (this.predQueue.length > obs.delayFrames + 1) this.predQueue.shift();
+    get code() { return this.core.gearCode; }
+    get order() { return this.core.orderFlag; }
+    get gain() { return this.core.gainBit; }
+    get mStar() { return this.core.mStar; }
+    get generation() { return this.core.currentGeneration(); }
 
-      const e0 = act4[0] - pastPred[0], e1 = act4[1] - pastPred[1], e2 = act4[2] - pastPred[2], e3 = act4[3] - pastPred[3];
-      let rms = Math.sqrt((e0*e0 + e1*e1 + e2*e2 + e3*e3) * 0.25 + 1e-8);
-      if (this.lastProbe) rms *= 1.35;
-      const surpZ = (rms - 0.085) / 0.095;
-      this.emaSurp = 0.72 * this.emaSurp + 0.28 * Math.max(0, surpZ);
-
-      // 2. Time-aligned SMC forgetting RLS (t-d boss state/x vs t-d player state/x; all events processed)
+    _updateSmcTelemetry(obs) {
       const s = this.smc;
       const decay = 0.995, alpha = 1.0 - SPEC.observation.smc_forgetting_lambda;
       const boost = this.lastProbe ? 1.6 : 1.0;
@@ -916,147 +1985,106 @@
       const delayedBossFacing = obs.delayedBossFacing >= 0 ? 1.0 : -1.0;
       const delayedBossState = obs.delayedBossState;
       s.dodge *= decay; s.parry *= decay; s.kite *= decay; s.punish *= decay; s.guard *= decay;
-
       if (obs.pState === PState.DODGE && s.prevP !== PState.DODGE) {
         const rel = (obs.pvx * delayedBossFacing) < 0 ? 1.0 : -1.0;
         s.dodge = Math.max(-1, Math.min(1, (1 - alpha * 2.5) * s.dodge + (alpha * 2.5) * rel));
         s.guard = Math.min(1, s.guard + alpha * 1.8);
-        s.mass = Math.min(20, s.mass + 1.5 * boost);
       }
       if ((obs.pState === PState.PARRY_STARTUP || obs.pState === PState.PARRY_ACTIVE) && (s.prevP !== PState.PARRY_STARTUP && s.prevP !== PState.PARRY_ACTIVE)) {
         s.parry = Math.min(1, s.parry + alpha * 3.0 * boost);
         s.guard = Math.min(1, s.guard + alpha * 2.0);
-        s.mass = Math.min(20, s.mass + 1.8 * boost);
       }
       const evList = (obs.delayedEvents && obs.delayedEvents.length > 0) ? obs.delayedEvents : (obs.lastEvent !== Ev.NONE ? [obs.lastEvent] : []);
       for (const evItem of evList) {
-        if (evItem === Ev.PLAYER_PARRIED_BOSS || evItem === Ev.BOSS_FEINT_BAITED_PARRY) {
-          s.parry = Math.min(1, s.parry + 0.34 * boost); s.mass = Math.min(20, s.mass + 2.5 * boost);
-        } else if (evItem === Ev.PLAYER_DODGED_BOSS) {
-          const relEv = (obs.pvx * delayedBossFacing) < 0 ? 1.0 : -1.0;
-          s.dodge = Math.max(-1, Math.min(1, s.dodge + 0.32 * relEv)); s.mass = Math.min(20, s.mass + 2.2);
-        } else if (evItem === Ev.PLAYER_SHOT_HIT_BOSS) {
-          s.kite = Math.min(1, s.kite + (delayedDist > 3.0 ? 0.24 : 0.18)); s.mass = Math.min(20, s.mass + 1.8);
-        } else if (evItem === Ev.PLAYER_SHOT_CRIT_STAGGER) {
-          s.parry = Math.min(1, s.parry + 0.12); s.mass = Math.min(20, s.mass + 1.2);
-        } else if (evItem === Ev.PLAYER_MELEE_HIT_BOSS) {
-          s.punish = Math.min(1, s.punish + 0.14); s.mass = Math.min(20, s.mass + 1.2);
-        }
+        if (evItem === Ev.PLAYER_PARRIED_BOSS || evItem === Ev.BOSS_FEINT_BAITED_PARRY) s.parry = Math.min(1, s.parry + 0.34 * boost);
+        else if (evItem === Ev.PLAYER_DODGED_BOSS) s.dodge = Math.max(-1, Math.min(1, s.dodge + 0.32 * ((obs.pvx * delayedBossFacing) < 0 ? 1.0 : -1.0)));
+        else if (evItem === Ev.PLAYER_SHOT_HIT_BOSS) s.kite = Math.min(1, s.kite + (delayedDist > 3.0 ? 0.24 : 0.18));
+        else if (evItem === Ev.PLAYER_SHOT_CRIT_STAGGER) s.parry = Math.min(1, s.parry + 0.12);
+        else if (evItem === Ev.PLAYER_MELEE_HIT_BOSS) s.punish = Math.min(1, s.punish + 0.14);
       }
       const notAdvancing = (obs.pvx * delayedBossFacing) >= -1e-6 && obs.observedFrame > 0;
       if (delayedBossState !== BState.STAGGER && ((delayedDist > 3.50 && notAdvancing) || obs.projCnt > 0 || obs.pState === PState.SHOT_CAST)) {
         let kiteInc = (delayedDist > 3.50 && notAdvancing) ? 0.010 : 0.0;
         if (obs.projCnt > 0 || obs.pState === PState.SHOT_CAST) kiteInc += (delayedDist > 3.0 ? 0.026 : 0.008);
         s.kite = Math.min(1, s.kite + kiteInc);
-        s.mass = Math.min(20, s.mass + 0.06);
       }
-      if ((delayedBossState === BState.SLASH_RECOVER || delayedBossState === BState.DELAY_RECOVER || delayedBossState === BState.THRUST_RECOVER) && (obs.pState === PState.MELEE_WINDUP || obs.pState === PState.SHOT_CAST) && s.prevP !== obs.pState) {
-        s.punish = Math.min(1, s.punish + 0.08);
-        s.mass = Math.min(20, s.mass + 0.35);
-      }
-      s.prevP = obs.pState; s.prevEv = obs.lastEvent;
-      const dist = Math.abs(obs.px - obs.bossX);
+      s.prevP = obs.pState;
+    }
 
-      const peak = Math.max(Math.abs(s.dodge), s.parry, s.kite, s.punish);
-      const unc = Math.max(0.05, Math.min(1.0, Math.exp(-0.22 * s.mass) * 0.75 + (1.0 - peak) * 0.35));
-
-      // 3. Gear switching with cooldown + hysteresis + soul lock grace window
-      this.switchCd = Math.max(0, this.switchCd - 1);
-      this.probeCd = Math.max(0, this.probeCd - 1);
-      this.soulLockFrames = Math.max(0, this.soulLockFrames - 1);
-      if (this.adaptive && this.switchCd === 0 && this.soulLockFrames === 0) {
-        const scores = { standard: 0.25, anti_parry: s.parry * 1.45, anti_kite: s.kite * 1.35, anti_dodge: Math.max(0, -s.dodge) * 1.40, anti_punish: s.punish * 0.85 };
-        let best = "standard", bestV = 0.28;
-        for (const k of ["anti_parry", "anti_kite", "anti_dodge", "anti_punish"]) {
-          if (scores[k] > bestV) { best = k; bestV = scores[k]; }
-        }
-        const curV = (this.profile in scores) ? scores[this.profile] : 0.25;
-        if (best !== this.profile && (bestV >= curV + SPEC.observation.gear_switch_hysteresis_margin || (this.emaSurp > 1.2 && best !== "standard"))) {
-          this.applyProfile(best, null);
-          this.switchCd = SPEC.observation.gear_switch_cooldown_frames;
-          this.switchCount++;
-          logEvent(`⚙️ ギア切替 -> ${PROFILES[best].label} (order=${this.order}, m*=0x${this.mStar.toString(16)})`);
-        }
-      }
-
-      // 4. Frozen CTM recurrence step
-      const gain = this.gain ? 1.35 : 0.70;
-      const ctm = this._stepCTM(obs, gain, this.adaptive ? 4 : 2);
-
-      // 5. Action Selection: Fair full-moveset baseline vs Direct 64-slot Gear-Modulated Logits
+    _baselineAction(obs, dist) {
       const st = obs.bossStRatio * SPEC.boss.max_stamina;
       const canFeint = obs.bossCf < SPEC.boss.max_consecutive_feints;
-      let action = BAct.IDLE, probeActive = false;
-      if (obs.bossState !== BState.IDLE && obs.bossState !== BState.APPROACH) {
-        action = BAct.IDLE;
-      } else if (!this.adaptive) {
-        // Fair non-adaptive baseline: all 5 moves on fixed deterministic mix
-        if (dist > 3.25) action = (st >= 24 && this.decisionCount % 3 === 0) ? BAct.STEP_CHASE : BAct.APPROACH;
-        else if (dist > 2.55) action = (st >= 20 && this.decisionCount % 4 === 0) ? BAct.THRUST : BAct.APPROACH;
-        else {
-          const slot = this.decisionCount % 5;
-          if ((slot === 0 || slot === 1) && st >= 16) action = BAct.SLASH;
-          else if (slot === 2 && st >= 18) action = BAct.THRUST;
-          else if (slot === 3 && st >= 20) action = BAct.DELAY_SLASH;
-          else if (slot === 4 && canFeint && st >= 22) action = BAct.FEINT;
-          else if (st >= 16) action = BAct.SLASH;
-        }
-        if (action >= BAct.SLASH && action <= BAct.STEP_CHASE) this.decisionCount++;
-      } else {
-        const logits = new Float32Array(8).fill(-1e6);
-        logits[BAct.IDLE] = 0.0;
-        logits[BAct.APPROACH] = dist > 2.50 ? 2.05 : 0.15;
-        logits[BAct.RETREAT] = -0.65;
-        if (st >= 14 && dist <= 2.65) logits[BAct.SLASH] = dist <= 2.55 ? 2.15 : 0.60;
-        if (st >= 20 && dist <= 2.85) logits[BAct.DELAY_SLASH] = dist <= 2.75 ? 1.60 : 0.40;
-        if (st >= 18 && dist <= 3.50) logits[BAct.THRUST] = dist <= 3.45 ? 1.50 : 0.30;
-        if (canFeint && st >= 16 && dist <= 2.75) logits[BAct.FEINT] = 1.05;
-        if (st >= 22 && dist > 3.05) logits[BAct.STEP_CHASE] = (dist > 3.40 && st >= 35) ? 2.15 : (dist > 3.20 ? 1.75 : 1.25);
-
-        if (canFeint && this.probeCd === 0 && unc >= SPEC.observation.feint_probe_uncertainty_threshold && dist >= 1.6 && dist <= 2.75 && st >= 22) {
-          logits[BAct.FEINT] += 3.20; probeActive = true; this.probeCd = SPEC.observation.feint_probe_cooldown_frames; this.probeCount++;
-        }
-
-        const postFeint = (this.lastCommit === BAct.FEINT && this.framesSinceCommit <= 28) || obs.bossCf > 0;
-        const postChase = (this.lastCommit === BAct.STEP_CHASE && this.framesSinceCommit <= 24);
-        const phi = [
-          1.0,
-          dist <= 2.75 ? 1.0 : 0.0,
-          (dist > 2.55 && dist <= 3.45) ? 1.0 : 0.0,
-          dist > 3.15 ? 1.0 : 0.0,
-          (obs.pState === PState.PARRY_STARTUP || obs.pState === PState.PARRY_ACTIVE || obs.pState === PState.PARRY_RECOVER) ? 1.0 : 0.0,
-          obs.pState === PState.DODGE ? 1.0 : 0.0,
-          (obs.pState === PState.SHOT_CAST || obs.pState === PState.SHOT_RECOVER || obs.projCnt > 0) ? 1.0 : 0.0,
-          postFeint ? 1.0 : 0.0
-        ];
-        for (let idx = 0; idx < 64; idx++) {
-          const v = this.code[idx];
-          if (v === 0) continue;
-          const actId = idx & 7, condId = idx >> 3;
-          if (logits[actId] > -1e5) logits[actId] += gain * v * 1.90 * phi[condId];
-        }
-        // Non-commutative temporal order operator
-        if (this.order === 1 && postFeint) {
-          if (logits[BAct.DELAY_SLASH] > -1e5) logits[BAct.DELAY_SLASH] += 2.30 * gain;
-          if (logits[BAct.THRUST] > -1e5) logits[BAct.THRUST] += 0.30 * gain;
-          if (logits[BAct.FEINT] > -1e5) logits[BAct.FEINT] -= 2.00 * gain;
-        } else if (this.order === 0 && postChase) {
-          if (logits[BAct.THRUST] > -1e5) logits[BAct.THRUST] += 2.20 * gain;
-          if (logits[BAct.SLASH] > -1e5) logits[BAct.SLASH] += 0.80 * gain;
-          if (logits[BAct.FEINT] > -1e5) logits[BAct.FEINT] -= 1.20 * gain;
-        }
-        let bestA = 0, bestL = -1e9;
-        for (let a = 0; a < 8; a++) {
-          if (logits[a] > -1e5) logits[a] += ctm.bias[a];
-          if (logits[a] > bestL) { bestL = logits[a]; bestA = a; }
-        }
-        action = bestA;
-        if (action === BAct.FEINT) probeActive = true;
+      if (obs.bossState !== BState.IDLE && obs.bossState !== BState.APPROACH) return BAct.IDLE;
+      let action = BAct.IDLE;
+      if (dist > 3.25) action = (st >= 24 && this.decisionCount % 3 === 0) ? BAct.STEP_CHASE : BAct.APPROACH;
+      else if (dist > 2.55) action = (st >= 20 && this.decisionCount % 4 === 0) ? BAct.THRUST : BAct.APPROACH;
+      else {
+        const slot = this.decisionCount % 5;
+        if ((slot === 0 || slot === 1) && st >= 16) action = BAct.SLASH;
+        else if (slot === 2 && st >= 18) action = BAct.THRUST;
+        else if (slot === 3 && st >= 20) action = BAct.DELAY_SLASH;
+        else if (slot === 4 && canFeint && st >= 22) action = BAct.FEINT;
+        else if (st >= 16) action = BAct.SLASH;
       }
-      if (action >= BAct.SLASH && action <= BAct.STEP_CHASE) { this.lastCommit = action; this.framesSinceCommit = 0; }
-      this.lastProbe = probeActive;
-      const ms = performance.now() - t0;
-      return { action, probeActive, predX, surpZ, unc, ctmTicks: ctm.ticks, ms };
+      if (action >= BAct.SLASH && action <= BAct.STEP_CHASE) this.decisionCount++;
+      return action;
+    }
+
+    decide(obs) {
+      const t0 = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0;
+      const dist = Math.abs(obs.px - obs.bossX);
+      const canDecide = (obs.bossState === BState.IDLE || obs.bossState === BState.APPROACH);
+
+      this._updateSmcTelemetry(obs);
+      const ext = this.adapter.extractObsAndPrediction(obs);
+      const reward = this.adapter.extractReward(obs);
+      const phi = this.adapter.computeConditionBasis(obs, dist, this.core.lastCommitAction, this.core.framesSinceCommit);
+      const priors = this.adapter.buildActionPriors(obs, dist);
+
+      const coreOut = this.core.step({
+        obsVec: ext.obsVec,
+        zPred: ext.zPred,
+        phi,
+        baseLogits: priors.logits,
+        validActionMask: priors.valid,
+        rewardSignal: reward,
+        probeMask: priors.probe,
+        commitActionsMask: this.adapter.COMMIT_MASK,
+        canDecide: canDecide && this.adaptive,
+        adaptive: this.adaptive
+      });
+
+      let actionOverride = null;
+      if (!this.adaptive) actionOverride = this._baselineAction(obs, dist);
+      else if (!canDecide) actionOverride = BAct.IDLE;
+
+      const mapped = this.adapter.mapParams(coreOut.paramVec);
+      const action = actionOverride !== null ? actionOverride : coreOut.actionIdx;
+      const windupDelta = actionOverride === null ? mapped[0] : 0;
+      const lungeScale = actionOverride === null ? mapped[1] : 1.0;
+
+      if (coreOut.gearSwitched) this.switchCount++;
+      if (coreOut.probeActive) this.probeCount++;
+      this.lastProbe = coreOut.probeActive;
+
+      const t1 = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0;
+      return {
+        action,
+        windupDelta,
+        lungeScale,
+        probeActive: coreOut.probeActive,
+        mStar: coreOut.mStar,
+        orderFlag: coreOut.orderFlag,
+        gainBit: coreOut.gainBit,
+        generation: coreOut.generation,
+        gearSwitched: coreOut.gearSwitched,
+        rolledBack: coreOut.rolledBack,
+        predX: ext.predX,
+        surpZ: coreOut.surpriseZ,
+        unc: coreOut.uncertainty,
+        ctmTicks: coreOut.thinkTicks,
+        ms: t1 - t0
+      };
     }
   }
 
@@ -1064,12 +2092,16 @@
     let active = mode;
     if (mode === "non_stationary_switch") {
       active = arena.frame < 360 ? "parry_greed" : arena.frame < 720 ? "kite_shooter" : "dodge_back_bias";
+    } else if (mode === "chaos_phase_switch") {
+      const phase = Math.floor(arena.frame / 200) % 6;
+      active = ["parry_greed", "rushdown_spin", "delay_sniper_parry", "kite_shooter", "crossup_dodge", "dodge_back_bias"][phase];
     }
     const p = arena.p, b = arena.b;
     const dist = Math.abs(b.x - p.x), toBoss = b.x >= p.x ? 1 : -1;
     if (b.state === BState.STAGGER && p.st >= 14) return { move: 0, dodge: false, parry: false, melee: false, shoot: true };
     const bWind = (b.state === BState.SLASH_WINDUP || b.state === BState.DELAY_WINDUP || b.state === BState.THRUST_WINDUP || b.state === BState.FEINT_WINDUP);
     const bRec = (b.state === BState.SLASH_RECOVER || b.state === BState.DELAY_RECOVER || b.state === BState.THRUST_RECOVER);
+
     if (active === "parry_greed") {
       if (bWind && dist <= 3.5 && b.sf >= 7) return { move: 0, dodge: false, parry: true, melee: false, shoot: false };
       if (bRec && dist <= 1.8) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
@@ -1086,12 +2118,42 @@
       if (dist > 6.5) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
       return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
     }
+    if (active === "dodge_back_bias") {
+      if (bWind && dist <= 3.1 && b.sf >= 10 && p.cd === 0) return { move: -toBoss, dodge: true, parry: false, melee: false, shoot: false };
+      if (bRec && dist <= 1.75) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
+      if (bRec && dist <= 4.5 && p.st >= 20) return { move: 0, dodge: false, parry: false, melee: false, shoot: true };
+      if (dist > 2.35) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
+      return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
+    }
+    if (active === "crossup_dodge") {
+      if (bWind && dist <= 3.0 && b.sf >= 8 && p.cd === 0 && p.st >= 18) return { move: toBoss, dodge: true, parry: false, melee: false, shoot: false };
+      if (bRec && dist <= 1.85) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
+      if (dist > 2.0) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
+      if (dist <= 1.55 && p.st >= 22) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
+      return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
+    }
+    if (active === "delay_sniper_parry") {
+      if (b.state === BState.DELAY_WINDUP && dist <= 3.2 && b.sf >= 22) return { move: 0, dodge: false, parry: true, melee: false, shoot: false };
+      if (bWind && b.state !== BState.DELAY_WINDUP) {
+        if (b.sf >= 18 && dist <= 3.2) return { move: 0, dodge: false, parry: true, melee: false, shoot: false };
+        if (dist <= 3.1 && b.sf >= 9 && p.cd === 0 && p.st >= 18) return { move: -toBoss, dodge: true, parry: false, melee: false, shoot: false };
+      }
+      if (bRec && dist <= 1.8) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
+      if (bRec && dist <= 4.2 && p.st >= 20) return { move: 0, dodge: false, parry: false, melee: false, shoot: true };
+      if (dist > 2.3) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
+      return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
+    }
+    if (active === "rushdown_spin") {
+      if (b.state === BState.DELAY_WINDUP && dist <= 2.2 && b.sf >= 6 && p.cd === 0 && p.st >= 28) return { move: toBoss, dodge: true, parry: false, melee: false, shoot: false };
+      if (dist <= 1.65 && p.st >= 12) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
+      if (dist > 1.50) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
+      return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
+    }
     if (bWind && dist <= 3.1 && b.sf >= 10 && p.cd === 0) return { move: -toBoss, dodge: true, parry: false, melee: false, shoot: false };
-    if (bRec && dist <= 1.75) return { move: 0, dodge: false, parry: false, melee: true, shoot: false };
-    if (bRec && dist <= 4.5 && p.st >= 20) return { move: 0, dodge: false, parry: false, melee: false, shoot: true };
     if (dist > 2.35) return { move: toBoss, dodge: false, parry: false, melee: false, shoot: false };
     return { move: 0, dodge: false, parry: false, melee: false, shoot: false };
   }
+  // === PARITY_ENGINE_END ===
 
   // --- Visual FX & Rendering ---
   const canvas = document.getElementById("arena-canvas");
@@ -1114,10 +2176,17 @@
   const popups = [];
   let hitstop = 0;
   let rematchTimer = 0;
-  let lastDec = { action: BAct.IDLE, probeActive: false, predX: 3.0, surpZ: 0, unc: 0.8, ctmTicks: 2, ms: 0.05 };
+  let lastDec = { action: BAct.IDLE, windupDelta: 0, lungeScale: 1.0, probeActive: false, mStar: 1, generation: 0, predX: 3.0, surpZ: 0, unc: 0.8, ctmTicks: 1, ms: 0.05 };
+
+  function dynamicGearColor(mStar, code) {
+    let nz = 0;
+    for (let i = 0; i < 64; i++) if (code[i] !== 0) nz++;
+    if (nz === 0) return "#94a3b8";
+    const hue = (mStar * 137) % 360;
+    return `hsl(${hue}, 82%, 62%)`;
+  }
 
   const keys = {};
-  // 6-frame edge-triggered input buffer for crisp human parry/dodge/shot feel
   const inputBuf = { parry: 0, dodge: 0, melee: 0, shoot: 0 };
   let parryFlash = 0;
   const COMBAT_KEYS = new Set(["KeyA","KeyD","ArrowLeft","ArrowRight","ShiftLeft","ShiftRight","KeyL","KeyJ","Space","KeyU","KeyK"]);
@@ -1158,28 +2227,26 @@
     brain.adaptive = !brain.adaptive;
     e.target.textContent = brain.adaptive ? "適応脳: ON" : "適応脳: OFF (比較基準)";
     e.target.classList.toggle("active-toggle", brain.adaptive);
-    logEvent(brain.adaptive ? "🧠 ボス適応脳 ON" : "🧊 ボス適応脳 OFF (固定ベースライン)");
+    logEvent(brain.adaptive ? "🧠 ボス適応脳 ON (白紙オンライン発見)" : "🧊 ボス適応脳 OFF (固定ベースライン)");
   });
   document.getElementById("btn-reset").addEventListener("click", () => {
-    arena.reset(); brain.reset(); rematchTimer = 0;
-    logEvent("🔄 リマッチ開始 (遅延バッファ完全初期化)");
+    arena.reset(); brain.sleepReset(); rematchTimer = 0;
+    logEvent("🔄 リマッチ開始 (sleep_reset: W_fast厳密ゼロ復元)");
   });
   document.getElementById("btn-export-soul").addEventListener("click", () => {
-    const pk = packBossSoul(brain.code, brain.order, brain.gain, brain.oid, 1);
+    const pk = brain.exportSoul();
     document.getElementById("soul-input").value = pk.packet;
-    document.getElementById("soul-status").textContent = `書き出し完了: ${pk.packet} (${PROFILES[brain.profile].label})`;
+    document.getElementById("soul-status").textContent = `書き出し完了: ${pk.packet} (gen=${pk.generation}, m*=0x${pk.mStar.toString(16).toUpperCase()})`;
     if (navigator.clipboard) navigator.clipboard.writeText(pk.packet).catch(() => {});
   });
   document.getElementById("btn-import-soul").addEventListener("click", () => {
     const raw = document.getElementById("soul-input").value;
     try {
-      const dec = unpackBossSoul(raw);
-      const profByOid = { 32: "standard", 33: "anti_dodge", 34: "anti_parry", 35: "anti_kite", 36: "anti_punish" };
-      brain.loadedSoul = { ...dec, profile: profByOid[dec.originId] || "standard" };
-      arena.reset(); brain.reset();
-      document.getElementById("soul-status").textContent = `読込成功! CRC-4 OK (origin=${dec.originId}, gen=${dec.gen})`;
+      const dec = brain.loadSoul(raw);
+      arena.reset();
+      document.getElementById("soul-status").textContent = `W_prior永続読込OK! CRC-4 OK (origin=${dec.originId}, gen=${dec.gen})`;
       document.getElementById("soul-status").style.color = "var(--emerald)";
-      logEvent(`🧬 ボス魂読込: ${raw}`);
+      logEvent(`🧬 ボス魂W_priorアンカー読込: ${raw} (gen=${dec.gen})`);
     } catch (err) {
       document.getElementById("soul-status").textContent = `エラー: ${err.message}`;
       document.getElementById("soul-status").style.color = "var(--crimson)";
@@ -1237,32 +2304,22 @@
     c.save();
     if (isGhost) c.globalAlpha = 0.32;
 
-    // 2-legged crawler legs (classic M5-M8 silhouette)
     const legCol = isGhost ? "#38bdf8" : "#cbd5e1";
     for (const side of [-1, 1]) {
       const swing = (state === PState.MOVE || state === PState.DODGE) ? Math.sin(walkPhase + (side > 0 ? 0 : Math.PI)) * 10 : 0;
-      const hipX = sx + side * 12;
-      const hipY = sy + 14;
-      const kneeX = hipX + side * 6 + swing * 0.5;
-      const kneeY = sy + 27;
-      const footX = hipX + side * 8 + swing;
-      const footY = GROUND_Y - 2;
-      c.strokeStyle = legCol;
-      c.lineWidth = 4;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(hipX, hipY); c.lineTo(kneeX, kneeY); c.lineTo(footX, footY);
-      c.stroke();
+      const hipX = sx + side * 12, hipY = sy + 14;
+      const kneeX = hipX + side * 6 + swing * 0.5, kneeY = sy + 27;
+      const footX = hipX + side * 8 + swing, footY = GROUND_Y - 2;
+      c.strokeStyle = legCol; c.lineWidth = 4; c.lineCap = "round";
+      c.beginPath(); c.moveTo(hipX, hipY); c.lineTo(kneeX, kneeY); c.lineTo(footX, footY); c.stroke();
       c.fillStyle = isGhost ? "#38bdf8" : "#f59e0b";
       c.beginPath(); c.arc(footX, footY, 4, 0, Math.PI * 2); c.fill();
     }
 
-    // Main rotating gear body
     const bodyFill = isGhost ? "rgba(56,189,248,0.45)" : (state === PState.HITSTUN ? "#f43f5e" : "#f5b942");
     const bodyStroke = isGhost ? "#38bdf8" : "#fef08a";
     drawGearWheel(c, sx, sy, 26, 20, 10, spin, bodyFill, bodyStroke);
 
-    // Inner hub & cute expressive eyes
     c.fillStyle = isGhost ? "#0c4a6e" : "#1e293b";
     c.beginPath(); c.arc(sx, sy, 13, 0, Math.PI * 2); c.fill();
     if (!isGhost) {
@@ -1273,61 +2330,37 @@
       c.beginPath(); c.arc(sx + eyeOff - 3.2, sy - 2, 1.6, 0, Math.PI * 2); c.arc(sx + eyeOff + 4.8, sy - 2, 1.6, 0, Math.PI * 2); c.fill();
     }
 
-    // Outer Concentric Shield-Gear with Catch Notch (User requested Parry visual!)
     if (!isGhost) {
       const isParry = (state === PState.PARRY_STARTUP || state === PState.PARRY_ACTIVE || state === PState.PARRY_RECOVER);
       const centerAngle = facing > 0 ? 0 : Math.PI;
       if (!isParry) {
-        // Subtle stowed concentric rail
-        c.strokeStyle = "rgba(56, 189, 248, 0.22)";
-        c.lineWidth = 1.5;
-        c.setLineDash([4, 4]);
+        c.strokeStyle = "rgba(56, 189, 248, 0.22)"; c.lineWidth = 1.5; c.setLineDash([4, 4]);
         c.beginPath(); c.arc(sx, sy, 33, centerAngle - 0.85, centerAngle + 0.85); c.stroke();
         c.setLineDash([]);
       } else {
         const expand = state === PState.PARRY_ACTIVE ? 1.0 : (state === PState.PARRY_STARTUP ? 0.65 : 0.45);
         const r = 34 + expand * 9;
         const activeGlow = state === PState.PARRY_ACTIVE;
-        c.save();
-        c.translate(sx, sy);
-        if (facing < 0) c.scale(-1, 1);
-
-        // Draw thick curved Shield-Gear arc with a distinct central V-notch to catch the sword blade!
-        c.strokeStyle = activeGlow ? "#38bdf8" : "#64748b";
-        c.lineWidth = activeGlow ? 8 : 5;
-        c.lineCap = "round";
-        // Upper shield arc
+        c.save(); c.translate(sx, sy); if (facing < 0) c.scale(-1, 1);
+        c.strokeStyle = activeGlow ? "#38bdf8" : "#64748b"; c.lineWidth = activeGlow ? 8 : 5; c.lineCap = "round";
         c.beginPath(); c.arc(0, 0, r, -1.05, -0.24); c.stroke();
-        // Lower shield arc
         c.beginPath(); c.arc(0, 0, r, 0.24, 1.05); c.stroke();
-        // Deep V-shaped catch notch (凹み) right in the front!
         c.beginPath();
-        c.moveTo(Math.cos(-0.24) * r, Math.sin(-0.24) * r);
-        c.lineTo(r - 12, 0);
-        c.lineTo(Math.cos(0.24) * r, Math.sin(0.24) * r);
-        c.strokeStyle = activeGlow ? "#e0f2fe" : "#94a3b8";
-        c.lineWidth = activeGlow ? 5 : 3;
-        c.stroke();
-
-        // Outer gear teeth along shield rim
+        c.moveTo(Math.cos(-0.24) * r, Math.sin(-0.24) * r); c.lineTo(r - 12, 0); c.lineTo(Math.cos(0.24) * r, Math.sin(0.24) * r);
+        c.strokeStyle = activeGlow ? "#e0f2fe" : "#94a3b8"; c.lineWidth = activeGlow ? 5 : 3; c.stroke();
         c.fillStyle = activeGlow ? "#7dd3fc" : "#64748b";
         for (const ang of [-0.85, -0.55, 0.55, 0.85]) {
-          c.beginPath();
-          c.arc(Math.cos(ang) * (r + 5), Math.sin(ang) * (r + 5), 3.2, 0, Math.PI * 2);
-          c.fill();
+          c.beginPath(); c.arc(Math.cos(ang) * (r + 5), Math.sin(ang) * (r + 5), 3.2, 0, Math.PI * 2); c.fill();
         }
         if (activeGlow) {
-          c.fillStyle = "rgba(56, 189, 248, 0.28)";
-          c.beginPath(); c.arc(r - 5, 0, 12, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "rgba(56, 189, 248, 0.28)"; c.beginPath(); c.arc(r - 5, 0, 12, 0, Math.PI * 2); c.fill();
         }
         c.restore();
       }
     }
 
-    // Dodge i-frame aura
     if (!isGhost && arena._isIframe()) {
-      c.strokeStyle = "rgba(16, 185, 129, 0.8)";
-      c.lineWidth = 3;
+      c.strokeStyle = "rgba(16, 185, 129, 0.8)"; c.lineWidth = 3;
       c.beginPath(); c.arc(sx, sy, 32, 0, Math.PI * 2); c.stroke();
     }
     c.restore();
@@ -1337,42 +2370,28 @@
     const b = arena.b;
     const sx = worldToScreenX(b.x);
     const sy = GROUND_Y - 56;
-    const profColor = PROFILES[brain.profile].color;
+    const gearColor = dynamicGearColor(brain.mStar, brain.code);
 
     c.save();
     c.translate(sx, sy);
     if (b.state === BState.STAGGER) c.rotate(0.24 * -b.facing);
 
-    // Boss back gear core (glows with active 26-bit gear color)
-    drawGearWheel(c, -b.facing * 12, -8, 24, 18, 8, -arena.frame * 0.05, "#1e293b", profColor);
+    drawGearWheel(c, -b.facing * 12, -8, 24, 18, 8, -arena.frame * 0.05, "#1e293b", gearColor);
 
-    // Armored torso & visor
     c.fillStyle = b.state === BState.HITSTUN ? "#fb7185" : "#273449";
-    c.strokeStyle = profColor;
-    c.lineWidth = 2.5;
-    c.beginPath();
-    c.roundRect(-22, -26, 44, 58, 10);
-    c.fill(); c.stroke();
+    c.strokeStyle = gearColor; c.lineWidth = 2.5;
+    c.beginPath(); c.roundRect(-22, -26, 44, 58, 10); c.fill(); c.stroke();
 
-    // Glowing eye visor
     c.fillStyle = b.state === BState.STAGGER ? "#facc15" : (b.state === BState.DELAY_WINDUP ? "#c084fc" : "#f43f5e");
     c.fillRect(b.facing * 4 - 8, -14, 16, 6);
 
-    // Legs
-    c.strokeStyle = "#475569";
-    c.lineWidth = 7;
-    c.lineCap = "round";
+    c.strokeStyle = "#475569"; c.lineWidth = 7; c.lineCap = "round";
     const step = (b.state === BState.APPROACH || b.state === BState.STEP_CHASE) ? Math.sin(arena.frame * 0.25) * 10 : 0;
     c.beginPath(); c.moveTo(-10, 32); c.lineTo(-12 + step, 55); c.moveTo(10, 32); c.lineTo(12 - step, 55); c.stroke();
 
-    // Great Sword animation scaled to match exact hitbox reach (PX_PER_UNIT = 740 / 12)
     const PX_U = 740 / 12.0;
-    let swAngle = -0.9;
-    let swLen = 108;
-    let bladeCol = "#e2e8f0";
-    let glow = null;
-    let activeArcR = 0, arcCol = null;
-    if (b.state === BState.SLASH_WINDUP) { swAngle = -1.9 - (b.sf / 18) * 0.45; glow = "#f8fafc"; }
+    let swAngle = -0.9, swLen = 108, bladeCol = "#e2e8f0", glow = null, activeArcR = 0, arcCol = null;
+    if (b.state === BState.SLASH_WINDUP) { swAngle = -1.9 - (b.sf / Math.max(10, arena._activeWindupFrames)) * 0.45; glow = "#f8fafc"; }
     else if (b.state === BState.SLASH_ACTIVE) { swAngle = -0.35 + (b.sf / 6) * 0.72; swLen = Math.round(SPEC.boss.attacks.slash.range * PX_U) - 24; bladeCol = "#fde047"; glow = "#f59e0b"; activeArcR = SPEC.boss.attacks.slash.range * PX_U; arcCol = "rgba(253,224,71,0.38)"; }
     else if (b.state === BState.SLASH_RECOVER) { swAngle = 0.55; }
     else if (b.state === BState.DELAY_WINDUP) { swAngle = -2.35; bladeCol = "#e9d5ff"; glow = "#a855f7"; swLen = 118; }
@@ -1383,58 +2402,34 @@
     else if (b.state === BState.FEINT_CANCEL) { swAngle = -1.1; }
     else if (b.state === BState.STAGGER) { swAngle = -2.6; }
 
-    // Hitbox-accurate slash arc / thrust lance smear during active frames
     if (activeArcR > 0) {
-      c.save();
-      if (b.facing < 0) c.scale(-1, 1);
-      c.strokeStyle = arcCol;
-      c.lineWidth = 22;
-      c.lineCap = "round";
+      c.save(); if (b.facing < 0) c.scale(-1, 1);
+      c.strokeStyle = arcCol; c.lineWidth = 22; c.lineCap = "round";
       c.beginPath(); c.arc(0, 0, activeArcR - 12, -0.75, 0.55); c.stroke();
       c.restore();
     } else if (b.state === BState.THRUST_ACTIVE) {
-      c.save();
-      if (b.facing < 0) c.scale(-1, 1);
+      c.save(); if (b.facing < 0) c.scale(-1, 1);
       c.fillStyle = "rgba(249,115,22,0.28)";
-      c.beginPath();
-      c.moveTo(10, -14); c.lineTo(SPEC.boss.attacks.thrust.range * PX_U, 0); c.lineTo(10, 14);
-      c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(10, -14); c.lineTo(SPEC.boss.attacks.thrust.range * PX_U, 0); c.lineTo(10, 14); c.closePath(); c.fill();
       c.restore();
     }
 
     c.save();
     if (b.facing < 0) c.scale(-1, 1);
-    c.translate(10, -4);
-    c.rotate(swAngle);
-    if (glow) {
-      c.shadowColor = glow;
-      c.shadowBlur = 14;
-    }
-    // Hilt & crossguard
-    c.fillStyle = "#94a3b8";
-    c.fillRect(-10, -4, 16, 8);
-    c.fillStyle = "#f59e0b";
-    c.fillRect(4, -12, 6, 24);
-    // Blade
+    c.translate(10, -4); c.rotate(swAngle);
+    if (glow) { c.shadowColor = glow; c.shadowBlur = 14; }
+    c.fillStyle = "#94a3b8"; c.fillRect(-10, -4, 16, 8);
+    c.fillStyle = "#f59e0b"; c.fillRect(4, -12, 6, 24);
     c.fillStyle = bladeCol;
-    c.beginPath();
-    c.moveTo(10, -6); c.lineTo(swLen, -3); c.lineTo(swLen + 14, 0); c.lineTo(swLen, 3); c.lineTo(10, 6);
-    c.closePath();
-    c.fill();
+    c.beginPath(); c.moveTo(10, -6); c.lineTo(swLen, -3); c.lineTo(swLen + 14, 0); c.lineTo(swLen, 3); c.lineTo(10, 6); c.closePath(); c.fill();
     c.restore();
 
-    // STAGGER stars
     if (b.state === BState.STAGGER) {
       for (let i = 0; i < 3; i++) {
         const a = arena.frame * 0.14 + i * (Math.PI * 2 / 3);
-        c.fillStyle = "#facc15";
-        c.beginPath();
-        c.arc(Math.cos(a) * 26, -42 + Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
-        c.fill();
+        c.fillStyle = "#facc15"; c.beginPath(); c.arc(Math.cos(a) * 26, -42 + Math.sin(a) * 6, 4.5, 0, Math.PI * 2); c.fill();
       }
-      c.fillStyle = "#facc15";
-      c.font = "bold 13px sans-serif";
-      c.textAlign = "center";
+      c.fillStyle = "#facc15"; c.font = "bold 13px sans-serif"; c.textAlign = "center";
       c.fillText("STAGGER! 遠距離2.0x!", 0, -56);
     }
     c.restore();
@@ -1442,91 +2437,57 @@
 
   function render() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Arena background grid
     const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, "#0b1220");
-    grad.addColorStop(1, "#131e33");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    grad.addColorStop(0, "#0b1220"); grad.addColorStop(1, "#131e33");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Ground & distance ticks
-    ctx.fillStyle = "#192438";
-    ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-    ctx.strokeStyle = "#334766";
-    ctx.lineWidth = 2;
+    ctx.fillStyle = "#192438"; ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+    ctx.strokeStyle = "#334766"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(canvas.width, GROUND_Y); ctx.stroke();
 
-    // Direction cue ("→")
-    ctx.fillStyle = "rgba(245, 185, 66, 0.16)";
-    ctx.font = "bold 12px monospace";
+    ctx.fillStyle = "rgba(245, 185, 66, 0.16)"; ctx.font = "bold 12px monospace";
     ctx.fillText("HAGURUMA-CHAN ADVANCE  → → →", 56, GROUND_Y + 26);
 
-    // Dream Overlay: Boss's predicted player ghost (from delayed observation)
     const ghostFacing = lastDec.predX <= arena.b.x ? 1 : -1;
     drawHagurumaChan(ctx, lastDec.predX, ghostFacing, PState.IDLE, 0, true);
     if (lastDec.surpZ > 1.2) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(244, 63, 94, 0.55)";
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(worldToScreenX(lastDec.predX), GROUND_Y - 38);
-      ctx.lineTo(worldToScreenX(arena.p.x), GROUND_Y - 38);
-      ctx.stroke();
+      ctx.save(); ctx.strokeStyle = "rgba(244, 63, 94, 0.55)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(worldToScreenX(lastDec.predX), GROUND_Y - 38); ctx.lineTo(worldToScreenX(arena.p.x), GROUND_Y - 38); ctx.stroke();
       ctx.restore();
     }
-    ctx.fillStyle = "rgba(56, 189, 248, 0.75)";
-    ctx.font = "10px monospace";
-    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(56, 189, 248, 0.75)"; ctx.font = "10px monospace"; ctx.textAlign = "center";
     ctx.fillText("BOSS DREAM", worldToScreenX(lastDec.predX), GROUND_Y - 74);
 
-    // Fighters
     drawHagurumaChan(ctx, arena.p.x, arena.p.facing, arena.p.state, arena.p.sf, false);
     drawSwordBoss(ctx);
     if (parryFlash > 0) {
       ctx.save();
       const px = worldToScreenX(arena.p.x) + arena.p.facing * 36;
-      ctx.strokeStyle = `rgba(125, 211, 252, ${parryFlash / 10})`;
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = `rgba(125, 211, 252, ${parryFlash / 10})`; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(px, GROUND_Y - 38, 12 + (10 - parryFlash) * 4, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
-    // Ranged mini-gear projectiles
     for (const pr of arena.projs) {
       drawGearWheel(ctx, worldToScreenX(pr.x), GROUND_Y - 40, 10, 6.5, 6, pr.angle, "#fde047", "#f59e0b");
     }
 
-    // Particles & popups
     for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i];
-      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life--;
-      ctx.fillStyle = pt.color;
-      ctx.globalAlpha = Math.max(0, pt.life / 30);
-      ctx.fillRect(pt.x, pt.y, 4, 4);
-      ctx.globalAlpha = 1;
+      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.18; pt.life--;
+      ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life / 30); ctx.fillRect(pt.x, pt.y, 4, 4); ctx.globalAlpha = 1;
       if (pt.life <= 0) particles.splice(i, 1);
     }
     for (let i = popups.length - 1; i >= 0; i--) {
-      const pp = popups[i];
-      pp.y -= 0.9; pp.life--;
-      ctx.fillStyle = pp.color;
-      ctx.font = "bold 15px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(pp.text, pp.x, pp.y);
+      const pp = popups[i]; pp.y -= 0.9; pp.life--;
+      ctx.fillStyle = pp.color; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center"; ctx.fillText(pp.text, pp.x, pp.y);
       if (pp.life <= 0) popups.splice(i, 1);
     }
 
-    // Surprise waveform
     sctx.clearRect(0, 0, surpCanvas.width, surpCanvas.height);
-    sctx.strokeStyle = "rgba(244,63,94,0.35)";
-    sctx.setLineDash([3, 3]);
+    sctx.strokeStyle = "rgba(244,63,94,0.35)"; sctx.setLineDash([3, 3]);
     const yThresh = 76 - Math.min(70, (2.2 / 5.0) * 70);
     sctx.beginPath(); sctx.moveTo(0, yThresh); sctx.lineTo(310, yThresh); sctx.stroke();
-    sctx.setLineDash([]);
-    sctx.strokeStyle = "#f43f5e";
-    sctx.lineWidth = 1.8;
+    sctx.setLineDash([]); sctx.strokeStyle = "#f43f5e"; sctx.lineWidth = 1.8;
     sctx.beginPath();
     for (let i = 0; i < surpHist.length; i++) {
       const x = (i / (surpHist.length - 1)) * 310;
@@ -1535,7 +2496,6 @@
     }
     sctx.stroke();
 
-    // Update DOM telemetry
     document.getElementById("p-hp-text").textContent = `${Math.ceil(arena.p.hp)} / ${SPEC.player.max_hp}`;
     document.getElementById("b-hp-text").textContent = `${Math.ceil(arena.b.hp)} / ${SPEC.boss.max_hp}`;
     document.getElementById("p-hp-bar").style.width = `${(arena.p.hp / SPEC.player.max_hp) * 100}%`;
@@ -1545,13 +2505,22 @@
     document.getElementById("match-timer").textContent = `${Math.max(0, (SPEC.arena.max_frames - arena.frame) / 60).toFixed(1)}s`;
     document.getElementById("match-status").textContent = arena.done ? (arena.winner === "player" ? "歯車ちゃん WIN!" : arena.winner === "boss" ? "適応ボス WIN!" : "DRAW") : "FIGHT";
 
-    const orderTag = brain.order ? "BAIT→PUNISH" : "PRESS→PIERCE";
-    document.getElementById("badge-profile").textContent = `ギア: ${PROFILES[brain.profile].label} [${orderTag}]`;
+    let activeK = 0;
+    for (let i = 0; i < 64; i++) if (brain.code[i] !== 0) activeK++;
+    const orderTag = brain.order ? "ORD=1" : "ORD=0";
+    const gearTag = activeK === 0 ? "BLANK SLATE" : `ONLINE k=${activeK}/4`;
+    document.getElementById("badge-profile").textContent = `ギア: ${gearTag} [${orderTag}, gen=${brain.generation}]`;
     document.getElementById("badge-probe").textContent = lastDec.probeActive ? "FEINT PROBE: ACTIVE!" : "FEINT PROBE: STANDBY";
     document.getElementById("surprise-val").textContent = `Z = ${lastDec.surpZ.toFixed(2)}`;
     document.getElementById("pred-x-val").textContent = lastDec.predX.toFixed(2);
     document.getElementById("unc-val").textContent = lastDec.unc.toFixed(2);
-    document.getElementById("ctm-ticks-val").textContent = `CTM T=${lastDec.ctmTicks}`;
+    document.getElementById("ctm-ticks-val").textContent = `Think T=${lastDec.ctmTicks}`;
+    const mappedUi = brain.adapter.mapParams(brain.core.paramVec);
+    const wd = mappedUi[0];
+    const wdSign = wd >= 0 ? `+${wd}` : `${wd}`;
+    document.getElementById("windup-shift-val").textContent = `溜めシフト: ${wdSign}F`;
+    document.getElementById("lunge-scale-val").textContent = `踏み込み: x${mappedUi[1].toFixed(2)}`;
+    document.getElementById("soul-gen-val").textContent = `gen=${brain.generation}`;
     document.getElementById("mstar-hex").textContent = `0x${brain.mStar.toString(16).toUpperCase().padStart(7, "0")} (o=${brain.order},g=${brain.gain})`;
     document.getElementById("switch-cnt").textContent = String(brain.switchCount);
     document.getElementById("probe-cnt").textContent = String(brain.probeCount);
@@ -1582,7 +2551,7 @@
       if (document.getElementById("player-mode").value !== "human" && rematchTimer > 110) {
         arena.reset();
         rematchTimer = 0;
-        logEvent("🔄 観戦オートリマッチ（学習済み適応を維持）");
+        logEvent("🔄 観戦オートリマッチ（オンライン発見ギアを維持）");
       }
       return;
     }
@@ -1610,7 +2579,13 @@
 
     const obs = arena.getDelayedObs();
     lastDec = brain.decide(obs);
-    arena.step(pIn, lastDec.action);
+    if (lastDec.gearSwitched) {
+      const pk = brain.exportSoul();
+      logEvent(`⚙️ 26bitギア鋳造 -> ${pk.packet} (gen=${pk.generation}, ord=${lastDec.orderFlag})`);
+    } else if (lastDec.rolledBack) {
+      logEvent(`↩️ 報酬悪化検知により直前ギアへロールバック`);
+    }
+    arena.step(pIn, lastDec.action, lastDec.windupDelta, lastDec.lungeScale);
     surpHist.push(Math.max(0, lastDec.surpZ));
     if (surpHist.length > 120) surpHist.shift();
 
@@ -1635,7 +2610,6 @@
     }
   }
 
-  // Fixed 60Hz timestep loop (consistent speed on 60Hz/120Hz/144Hz monitors)
   const FIXED_DT = 1000 / 60;
   let lastTs = performance.now(), accMs = 0;
   function loop(ts) {
@@ -1649,7 +2623,7 @@
     requestAnimationFrame(loop);
   }
 
-  logEvent("⚔️ 決闘アリーナ起動 (60Hz固定 / 視認遅延10F / 64スロットギア直結)");
+  logEvent("⚔️ 決闘アリーナ起動 (P1-A: 白紙26bitギア発見 & 連続パラメータ変調 / 遅延10F)");
   requestAnimationFrame(loop);
 })();
 </script>

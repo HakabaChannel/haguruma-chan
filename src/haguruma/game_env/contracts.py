@@ -18,6 +18,13 @@ import numpy as np
 DUEL_SCHEMA_VERSION = "duel_arena_v1"
 DEFAULT_SPEC_PATH = Path(__file__).resolve().parent / "duel_spec.json"
 
+WINDUP_DELTA_MIN = -4
+WINDUP_DELTA_MAX = 14
+MIN_EFFECTIVE_WINDUP_FRAMES = 10
+MAX_EFFECTIVE_WINDUP_FRAMES = 42
+LUNGE_SCALE_MIN = 0.75
+LUNGE_SCALE_MAX = 1.35
+
 BOSS_ORIGIN_ID_TO_NAME: dict[int, str] = {
     32: "boss_standard",
     33: "boss_anti_dodge",
@@ -43,6 +50,35 @@ def load_duel_spec(path: str | Path | None = None) -> dict[str, Any]:
             f"INV-RISK-15 violation: delay_frames must be in [9, 12] (150-200ms @ 60Hz), got {delay_frames}"
         )
     return data
+
+
+def clamp_windup_frames(
+    base_windup_frames: int,
+    windup_delta_frames: int,
+    spec: Mapping[str, Any] | None = None,
+) -> int:
+    """Compute strictly bounded effective windup frames (always >= 10F, never <= 0)."""
+    cm = (spec or {}).get("boss", {}).get("continuous_modulation", {})
+    d_min = int(cm.get("windup_delta_min", WINDUP_DELTA_MIN))
+    d_max = int(cm.get("windup_delta_max", WINDUP_DELTA_MAX))
+    min_eff = int(cm.get("min_effective_windup_frames", MIN_EFFECTIVE_WINDUP_FRAMES))
+    max_eff = int(cm.get("max_effective_windup_frames", MAX_EFFECTIVE_WINDUP_FRAMES))
+    clamped_delta = max(d_min, min(d_max, int(windup_delta_frames)))
+    return max(min_eff, min(max_eff, int(base_windup_frames) + clamped_delta))
+
+
+def clamp_lunge_scale(
+    lunge_scale: float,
+    spec: Mapping[str, Any] | None = None,
+) -> float:
+    """Clamp continuous lunge multiplier strictly into safe bounds [0.75, 1.35]."""
+    cm = (spec or {}).get("boss", {}).get("continuous_modulation", {})
+    s_min = float(cm.get("lunge_scale_min", LUNGE_SCALE_MIN))
+    s_max = float(cm.get("lunge_scale_max", LUNGE_SCALE_MAX))
+    val = float(lunge_scale)
+    if not math.isfinite(val):
+        raise ValueError(f"lunge_scale must be finite, got {lunge_scale}")
+    return max(s_min, min(s_max, val))
 
 
 class PlayerStateId(IntEnum):
@@ -152,6 +188,9 @@ class BossDecision:
     uncertainty: float = 0.0
     ctm_ticks: int = 1
     infer_ms: float = 0.0
+    windup_delta_frames: int = 0
+    lunge_scale: float = 1.0
+    generation: int = 0
 
     def __post_init__(self) -> None:
         if not isinstance(self.action, BossActionId):
@@ -165,6 +204,16 @@ class BossDecision:
             raise ValueError("gear_code values must be in {-1, 0, +1}")
         if not (0 <= self.m_star_26bit < (1 << 26)):
             raise ValueError(f"m_star_26bit out of 26-bit range: {self.m_star_26bit}")
+        if not (WINDUP_DELTA_MIN <= int(self.windup_delta_frames) <= WINDUP_DELTA_MAX):
+            raise ValueError(
+                f"windup_delta_frames={self.windup_delta_frames} out of [{WINDUP_DELTA_MIN}, {WINDUP_DELTA_MAX}]"
+            )
+        if not math.isfinite(self.lunge_scale) or not (LUNGE_SCALE_MIN - 1e-6 <= self.lunge_scale <= LUNGE_SCALE_MAX + 1e-6):
+            raise ValueError(
+                f"lunge_scale={self.lunge_scale} out of [{LUNGE_SCALE_MIN}, {LUNGE_SCALE_MAX}]"
+            )
+        if not (0 <= int(self.generation) <= 15):
+            raise ValueError(f"generation={self.generation} out of [0, 15]")
         for name, val in (
             ("predicted_player_x", self.predicted_player_x),
             ("surprise_z", self.surprise_z),
@@ -255,11 +304,7 @@ class DuelState:
 
 @dataclass(frozen=True)
 class DelayedBossObservation:
-    """Strictly causal observation visible to the boss at time `t`.
-
-    All player-dependent fields MUST originate from frame `<= t - delay_frames`
-    (except finalized outcome events that already resolved on or before `t - delay_frames`).
-    """
+    """Strictly causal observation visible to the boss at time `t`."""
 
     current_frame: int
     observed_player_frame: int
@@ -331,11 +376,11 @@ class DelayedBossObservation:
 class TacticalSMCVector:
     """5-channel forgetting-RLS tactical admittance summary (matches M8 5ch SMC seam)."""
 
-    r_dodge_dir: float       # [-1, +1]: negative=back/away dodge bias, positive=through/toward bias
-    r_parry_greed: float     # [0, 1]: tendency to throw early shield-gear parry on windup/feint
-    r_kite_pressure: float   # [0, 1]: tendency to keep distance & spam ranged mini-gear shots
-    r_punish_speed: float    # [0, 1]: tendency to immediately counter-attack during boss recovery
-    r_guard_freq: float      # [0, 1]: overall defensive/evasive density
+    r_dodge_dir: float
+    r_parry_greed: float
+    r_kite_pressure: float
+    r_punish_speed: float
+    r_guard_freq: float
 
     def as_array(self) -> np.ndarray:
         return np.array(

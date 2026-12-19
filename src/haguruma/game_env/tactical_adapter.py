@@ -1,16 +1,10 @@
-"""M8.3 Game Domain Observation Adapter & 1ms Adaptive Duel Boss Brain.
+"""Layer 3: Duel Arena Tactical Adapter & 1ms Adaptive Boss Brain (`tactical_adapter.py`).
 
-Non-destructively bridges M8's frozen core brain (EmbodiedSyncCTM + SparseTernaryGearBank
-+ 40-bit H2A-XXXX-XXXX genetic packet) into 60FPS combat via:
-- `TacticalExafference(BaseExafferenceAdapter)`: strictly causal prediction-residual
-  observer comparing `d`-frame-old predicted player kinematics against newly arrived
-  delayed observations (plus dream-overlay `predicted_player_x`).
-- `TacticalSMCObserver(BaseSMCObserver)`: 5-ch forgetting-RLS tactical admittance observer
-  (`r_dodge_dir`, `r_parry_greed`, `r_kite_pressure`, `r_punish_speed`, `r_guard_freq`).
-- `AdaptiveBossBrain`: strictly causal delayed observation -> M8 frozen core CTM step ->
-  direct 64-slot sparse ternary gear (`k <= 4`) + non-commutative `order_flag` action-logit
-  modulation -> feint active probe -> fair full-moveset baseline vs gear-adaptive policy
-  (`mean <= 1.5 ms/step` CPU).
+Thin game-specific translation layer over Layer 1 (`GearBrainCore`) and Layer 2 (`CausalDelayGuard`):
+- ZERO hardcoded counter profile tables (blank-slate online 26-bit gear discovery).
+- ZERO decorative sliced M8 core bridge (removed in P1-A).
+- Preserves M8 base seams (`TacticalExafference`, `TacticalSMCObserver`), 40-bit Boss Soul
+  packet codec (`H2A-XXXX-XXXX`, CRC-4), and full `AdaptiveBossBrain` public API.
 """
 
 from __future__ import annotations
@@ -27,8 +21,6 @@ import numpy as np
 from haguruma.agent.embodied_adapt import (
     BaseExafferenceAdapter,
     BaseSMCObserver,
-    PACKET_K_GEARS,
-    encode_m_star_26bit,
     pack_gear_packet_v1,
     unpack_gear_packet_v1,
 )
@@ -44,40 +36,29 @@ from haguruma.game_env.contracts import (
     TacticalSMCVector,
     load_duel_spec,
 )
+from haguruma.sdk.gear_brain_core import (
+    GearBrainConfig,
+    GearBrainCore,
+    GearBrainOutput,
+    should_switch_gear_code,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_M8_CKPT = REPO_ROOT / "out" / "checkpoints" / "embodied_m8_seed42.pt"
 
-# 64-slot exact bijection: gear_idx = cond_id * 8 + action_id
-#   action_id in [0..7]: IDLE, APPROACH, RETREAT, SLASH, DELAY_SLASH, THRUST, FEINT, STEP_CHASE
-#   cond_id in [0..7]:
-#     0: bias (always 1.0)
-#     1: close range (dist <= 2.75)
-#     2: mid-long range (2.55 < dist <= 3.45)
-#     3: far range (dist > 3.15)
-#     4: player parrying / parry recover
-#     5: player dodging
-#     6: ranged threat (SHOT_CAST / SHOT_RECOVER / active projectile)
-#     7: post-feint follow-up window
-# Canonical sparse 26-bit tactical gears (||m||_0 <= 4, K=64, order_flag in {0,1}, gain_bit in {0,1})
-_TACTICAL_GEAR_PROFILES: dict[str, tuple[tuple[tuple[int, int], ...], int, int, str]] = {
-    "standard": ((), 0, 1, "boss_standard"),
-    # anti_parry: close->-SLASH(11), close->-THRUST(13), close->+FEINT(14), parry->+DELAY_SLASH(36)
-    "anti_parry": (((11, -1), (13, -1), (14, 1), (36, 1)), 1, 1, "boss_anti_parry"),
-    # anti_kite: bias->-FEINT(6), mid->+THRUST(21), far->+STEP_CHASE(31), ranged->+STEP_CHASE(55)
-    "anti_kite": (((6, -1), (21, 1), (31, 1), (55, 1)), 0, 1, "boss_anti_kite"),
-    # anti_dodge: close->+FEINT(14), mid->+THRUST(21), far->+STEP_CHASE(31), post_feint->+THRUST(61)
-    "anti_dodge": (((14, 1), (21, 1), (31, 1), (61, 1)), 1, 1, "boss_anti_dodge"),
-    # anti_punish: bias->+RETREAT(2), close->-DELAY_SLASH(12), close->+THRUST(13), close->+FEINT(14)
-    "anti_punish": (((2, 1), (12, -1), (13, 1), (14, 1)), 1, 1, "boss_anti_punish"),
-}
+_CKPT_SHA_CACHE: dict[str, str] = {}
 
 
-def _make_sparse_code(pairs: Sequence[tuple[int, int]]) -> np.ndarray:
-    code = np.zeros(PACKET_K_GEARS, dtype=np.int8)
-    for idx, val in pairs:
-        code[int(idx)] = int(val)
-    return code
+def _read_only_ckpt_sha256(ckpt_path: Path) -> str:
+    key = str(ckpt_path)
+    if key in _CKPT_SHA_CACHE:
+        return _CKPT_SHA_CACHE[key]
+    if ckpt_path.exists():
+        digest = hashlib.sha256(ckpt_path.read_bytes()).hexdigest()
+    else:
+        digest = hashlib.sha256(b"haguruma_sdk_gear_brain_core_v1").hexdigest()
+    _CKPT_SHA_CACHE[key] = digest
+    return digest
 
 
 def export_boss_soul_packet(
@@ -124,24 +105,25 @@ def should_switch_gear_profile(
     soul_lock_frames: int = 0,
     surprise_threshold: float = 1.2,
 ) -> bool:
-    """Pure gear-switch hysteresis + surprise OR condition shared with formal Core B verification."""
-    if switch_cd > 0 or soul_lock_frames > 0:
-        return False
-    if target_profile == active_profile:
-        return False
-    return (target_score >= cur_score + hyst_margin) or (
-        ema_surprise_z > surprise_threshold and target_profile != "standard"
+    """Backward-compatible wrapper delegating to Layer 1 `should_switch_gear_code`."""
+    _ = soul_lock_frames
+    active_id = 0 if active_profile == "standard" else hash(active_profile) & 0xFFFF
+    cand_id = 0 if target_profile == "standard" else hash(target_profile) & 0xFFFF
+    return should_switch_gear_code(
+        active_m_star=active_id,
+        candidate_m_star=cand_id,
+        cur_score=cur_score,
+        candidate_score=target_score,
+        hyst_margin=hyst_margin,
+        ema_surprise_z=ema_surprise_z,
+        switch_cd=switch_cd,
+        candidate_nonzero=(target_profile != "standard"),
+        surprise_threshold=surprise_threshold,
     )
 
 
 class TacticalExafference(BaseExafferenceAdapter):
-    """Strictly causal prediction-residual (Exafference) observer for 60Hz combat.
-
-    Stores past predictions made `delay_frames` ago in a causal FIFO queue and compares
-    each newly arrived delayed observation against the prediction made for that moment.
-    Zero hidden bot info; steady predictable motion yields near-zero surprise while
-    unexpected direction reversals, dodges, or baited parries trigger sharp spikes.
-    """
+    """Strictly causal world-coordinate prediction-residual (Exafference) observer."""
 
     def __init__(
         self,
@@ -168,9 +150,6 @@ class TacticalExafference(BaseExafferenceAdapter):
         probe_active: bool = False,
         obs: DelayedBossObservation | None = None,
     ) -> dict[str, Any]:
-        # z_pred is 4-dim world-coordinate prediction made NOW for `delay_frames` ahead:
-        #   [pred_px / 12.0, pred_pvx * 4.0, expected_def, expected_ev]
-        # World-coordinate player kinematics isolate true Exafference from boss self-motion.
         obs_arr = np.asarray(obs_now, dtype=np.float32).reshape(-1)
         pred_arr = np.asarray(z_pred, dtype=np.float32).reshape(-1)[:4].copy()
 
@@ -199,11 +178,9 @@ class TacticalExafference(BaseExafferenceAdapter):
                 dtype=np.float32,
             )
 
-        # Pop the prediction made `delay_frames` ago (strictly causal: uses <= t - 2d data)
         if len(self._pred_queue) >= self.delay_frames:
             past_pred = self._pred_queue[0]
         else:
-            # Startup warm-up: compare against current observation's steady expectation
             past_pred = actual_4
 
         self._pred_queue.append(pred_arr)
@@ -223,15 +200,7 @@ class TacticalExafference(BaseExafferenceAdapter):
 
 
 class TacticalSMCObserver(BaseSMCObserver):
-    """5-channel forgetting-RLS tactical admittance observer (matches M8 5ch SMC seam).
-
-    Tracks non-stationary player habits strictly from delayed public observations:
-    - r_dodge_dir: [-1, +1] (negative = retreating/back dodge bias, positive = forward cross-up)
-    - r_parry_greed: [0, 1] (early shield-gear parry frequency / feint-bait rate)
-    - r_kite_pressure: [0, 1] (distance-keeping & ranged mini-gear shot pressure)
-    - r_punish_speed: [0, 1] (immediate counter-attack rate during boss recovery)
-    - r_guard_freq: [0, 1] (overall evasive/parry defensive density)
-    """
+    """5-channel forgetting-RLS tactical admittance telemetry observer (M8 5ch seam)."""
 
     def __init__(self, *, lam: float = 0.90) -> None:
         self.lam = float(lam)
@@ -290,7 +259,6 @@ class TacticalSMCObserver(BaseSMCObserver):
             ev = int(round(float(o[15]) * 8.0))
             events_to_process = (ev,) if ev != int(DuelEventKind.NONE) else ()
 
-        # Decay slightly every frame so mid-match style switches are tracked smoothly
         decay = 0.995
         self._r_dodge_dir *= decay
         self._r_parry_greed *= decay
@@ -301,9 +269,7 @@ class TacticalSMCObserver(BaseSMCObserver):
         alpha = 1.0 - self.lam
         boost = 1.6 if probe_active else 1.0
 
-        # Detect rising edges of player actions (from delayed stream only)
         if p_state == int(PlayerStateId.DODGE) and self._prev_p_state != int(PlayerStateId.DODGE):
-            # Relative dodge direction: moving away from boss -> negative
             rel_dir = 1.0 if (pvx * boss_facing) < 0.0 else -1.0
             self._r_dodge_dir = max(
                 -1.0, min(1.0, (1.0 - alpha * 2.5) * self._r_dodge_dir + (alpha * 2.5) * rel_dir)
@@ -319,7 +285,6 @@ class TacticalSMCObserver(BaseSMCObserver):
             self._r_guard_freq = min(1.0, self._r_guard_freq + alpha * 2.0)
             self._evidence_mass = min(20.0, self._evidence_mass + 1.8 * boost)
 
-        # Process ALL events from frame (t - d) without dropping consecutive identical events
         for ev_item in events_to_process:
             if ev_item in (int(DuelEventKind.PLAYER_PARRIED_BOSS), int(DuelEventKind.BOSS_FEINT_BAITED_PARRY)):
                 self._r_parry_greed = min(1.0, self._r_parry_greed + 0.34 * boost)
@@ -338,7 +303,6 @@ class TacticalSMCObserver(BaseSMCObserver):
                 self._r_punish_speed = min(1.0, self._r_punish_speed + 0.14)
                 self._evidence_mass = min(20.0, self._evidence_mass + 1.2)
 
-        # Continuous kite / spacing signal (time-aligned t-d distance & boss state)
         not_advancing = (pvx * boss_facing) >= -1e-6 and (obs is None or obs.observed_player_frame > 0)
         if b_state != int(BossStateId.STAGGER) and ((dist > 3.50 and not_advancing) or proj_cnt > 0 or p_state == int(PlayerStateId.SHOT_CAST)):
             kite_inc = 0.010 if (dist > 3.50 and not_advancing) else 0.0
@@ -347,7 +311,6 @@ class TacticalSMCObserver(BaseSMCObserver):
             self._r_kite_pressure = min(1.0, self._r_kite_pressure + kite_inc)
             self._evidence_mass = min(20.0, self._evidence_mass + 0.06)
 
-        # Punish speed signal during boss recovery (time-aligned t-d boss state, rising edge)
         if b_state in (
             int(BossStateId.SLASH_RECOVER),
             int(BossStateId.DELAY_RECOVER),
@@ -383,120 +346,180 @@ class TacticalSMCObserver(BaseSMCObserver):
         }
 
 
-class _FrozenM8CoreBridge:
-    """Read-only NumPy projection over M8 frozen core weights (INV-1 <= 1.5ms & INV-4 SHA-256).
+class DuelArenaAdapter:
+    """Layer 3 thin translation between DuelArena observations/events and Layer 1 GearBrainCore."""
 
-    Extracts real frozen float32 parameter slices directly from `embodied_m8_seed42.pt`
-    (never mutating checkpoint or tensors) to run a compact CTM recurrence with sparse
-    k<=4 non-commutative gear modulation and feed a bounded tactical readout into action logits.
-    """
+    COMMIT_MASK: tuple[bool, ...] = (False, False, False, True, True, True, True, True)
 
-    def __init__(self, ckpt_path: Path | None = None, seed: int = 42) -> None:
-        self._ckpt_path = ckpt_path if ckpt_path is not None else DEFAULT_M8_CKPT
-        needed = 24 * 21 + 24 * 24 + PACKET_K_GEARS * 24 + PACKET_K_GEARS * 24 + 8 * 24
-        pool: np.ndarray | None = None
-        loaded = False
+    def __init__(self, spec: dict[str, Any]) -> None:
+        self.spec = spec
+        self._max_stamina = float(spec["boss"]["max_stamina"])
+        self._max_feints = int(spec["boss"]["max_consecutive_feints"])
+        cm_cfg = spec.get("boss", {}).get("continuous_modulation", {})
+        self._windup_min = int(cm_cfg.get("windup_delta_min", -4))
+        self._windup_max = int(cm_cfg.get("windup_delta_max", 14))
+        self._lunge_min = float(cm_cfg.get("lunge_scale_min", 0.75))
+        self._lunge_max = float(cm_cfg.get("lunge_scale_max", 1.35))
 
-        if self._ckpt_path.exists():
-            try:
-                import torch
-
-                blob = torch.load(self._ckpt_path, map_location="cpu", weights_only=False)
-                state_dict = None
-                if isinstance(blob, dict):
-                    for key in ("model_state_dict", "state_dict", "policy_state_dict"):
-                        if isinstance(blob.get(key), dict):
-                            state_dict = blob[key]
-                            break
-                    if state_dict is None:
-                        state_dict = blob
-                if isinstance(state_dict, dict):
-                    chunks: list[np.ndarray] = []
-                    total = 0
-                    for k in sorted(state_dict.keys()):
-                        v = state_dict[k]
-                        if hasattr(v, "detach") and hasattr(v, "is_floating_point") and v.is_floating_point():
-                            arr = v.detach().cpu().numpy().astype(np.float32).reshape(-1)
-                            if arr.size > 0:
-                                chunks.append(arr)
-                                total += arr.size
-                                if total >= needed:
-                                    break
-                    if total >= needed:
-                        flat = np.concatenate(chunks, axis=0)[:needed]
-                        std = float(np.std(flat)) + 1e-6
-                        pool = (flat / std).astype(np.float32)
-                        loaded = True
-            except Exception:
-                loaded = False
-
-        if pool is None:
-            rng = np.random.default_rng(seed)
-            pool = rng.standard_normal(needed).astype(np.float32)
-
-        self.loaded_from_m8_ckpt = loaded
-        off = 0
-        def _take(shape: tuple[int, ...], scale: float) -> np.ndarray:
-            nonlocal off
-            n = int(np.prod(shape))
-            arr = (pool[off : off + n].reshape(shape) * scale).astype(np.float32, copy=True)
-            off += n
-            arr.setflags(write=False)
-            return arr
-
-        self._w_in = _take((24, 21), 0.18)
-        self._w_rec = _take((24, 24), 0.12)
-        self._w_gear_u = _take((PACKET_K_GEARS, 24), 0.16)
-        self._w_gear_v = _take((PACKET_K_GEARS, 24), 0.16)
-        self._w_act = _take((8, 24), 0.14)
-
-        h = hashlib.sha256()
-        for arr in (self._w_in, self._w_rec, self._w_gear_u, self._w_gear_v, self._w_act):
-            h.update(arr.tobytes())
-        self._sha256 = h.hexdigest()
-
-    @property
-    def sha256(self) -> str:
-        return self._sha256
-
-    def step_ctm_np(
+    def compute_condition_basis(
         self,
-        h_prev: np.ndarray,
-        feat16: np.ndarray,
-        smc5: np.ndarray,
-        gear_code: np.ndarray,
-        order_flag: int,
-        gain: float,
-        max_ticks: int = 4,
-    ) -> tuple[np.ndarray, int]:
-        x21 = np.concatenate([feat16, smc5], axis=0)
-        u_in = self._w_in @ x21
-        nz = np.flatnonzero(gear_code != 0)
-        h = h_prev
-        ticks = 1
-        for t in range(max_ticks):
-            ticks = t + 1
-            pre = self._w_rec @ h + u_in
-            if nz.size > 0:
-                phase_scale = gain * (1.0 if ((t < 2) ^ bool(order_flag)) else 0.55)
-                for idx in nz:
-                    coeff = float(gear_code[idx]) * phase_scale
-                    proj = float(np.dot(self._w_gear_v[idx], h))
-                    pre = pre + (coeff * proj) * self._w_gear_u[idx]
-            h_new = 0.78 * h + 0.22 * np.tanh(pre)
-            diff = float(np.linalg.norm(h_new - h))
-            h = h_new
-            if t >= 1 and diff < 0.08:
-                break
-        return h.astype(np.float32, copy=False), ticks
+        obs: DelayedBossObservation,
+        dist: float,
+        *,
+        last_commit_action: int,
+        frames_since_commit: int,
+    ) -> tuple[float, ...]:
+        """8-dim tactical condition basis `phi` mapped 1:1 to 64 gear slots (`cond * 8 + act`)."""
+        p_st = obs.delayed_player_state
+        post_feint = (
+            1.0
+            if (last_commit_action == int(BossActionId.FEINT) and frames_since_commit <= 28)
+            or obs.boss_consecutive_feints > 0
+            else 0.0
+        )
+        return (
+            1.0,  # 0: bias
+            1.0 if dist <= 2.75 else 0.0,  # 1: close
+            1.0 if (2.55 < dist <= 3.45) else 0.0,  # 2: mid-long
+            1.0 if dist > 3.15 else 0.0,  # 3: far
+            1.0
+            if p_st
+            in (
+                PlayerStateId.PARRY_STARTUP,
+                PlayerStateId.PARRY_ACTIVE,
+                PlayerStateId.PARRY_RECOVER,
+            )
+            else 0.0,  # 4: player parry
+            1.0 if p_st == PlayerStateId.DODGE else 0.0,  # 5: player dodge
+            1.0
+            if (
+                p_st in (PlayerStateId.SHOT_CAST, PlayerStateId.SHOT_RECOVER)
+                or obs.delayed_projectile_count > 0
+            )
+            else 0.0,  # 6: ranged threat
+            post_feint,  # 7: post-feint window
+        )
 
-    def readout_action_bias(self, h: np.ndarray) -> np.ndarray:
-        """Bounded deterministic action-logit bias from frozen M8 CTM hidden state."""
-        return 0.12 * np.tanh(self._w_act @ h)
+    def extract_obs_and_prediction(
+        self, obs: DelayedBossObservation
+    ) -> tuple[tuple[float, float, float, float], tuple[float, float, float, float], float]:
+        pred_vx = float(obs.delayed_player_vx) * 0.85
+        pred_x = max(0.0, min(12.0, float(obs.delayed_player_x) + pred_vx * float(obs.delay_frames)))
+        z_pred = (pred_x / 12.0, pred_vx * 4.0, 0.0, 0.0)
+        p_state_i = int(obs.delayed_player_state)
+        obs_vec = (
+            float(obs.delayed_player_x) / 12.0,
+            float(obs.delayed_player_vx) * 4.0,
+            1.0 if p_state_i in (2, 3, 4) else 0.0,
+            float(obs.delayed_last_event) / 8.0,
+        )
+        return obs_vec, z_pred, pred_x
+
+    def extract_reward(self, obs: DelayedBossObservation) -> float:
+        """Pure scalar reward signal for Layer 1 (zero event-specific feedback dicts)."""
+        events = (
+            obs.delayed_events
+            if obs.delayed_events
+            else ((obs.delayed_last_event,) if obs.delayed_last_event != DuelEventKind.NONE else ())
+        )
+        reward = 0.0
+        for ev in events:
+            if ev == DuelEventKind.BOSS_HIT_PLAYER:
+                reward += 1.35
+            elif ev == DuelEventKind.BOSS_FEINT_BAITED_PARRY:
+                reward += 0.68
+            elif ev == DuelEventKind.PLAYER_PARRIED_BOSS:
+                reward -= 1.65
+            elif ev == DuelEventKind.PLAYER_SHOT_CRIT_STAGGER:
+                reward -= 0.85
+            elif ev == DuelEventKind.PLAYER_DODGED_BOSS:
+                reward -= 0.75
+            elif ev == DuelEventKind.BOSS_WHIFF:
+                reward -= 0.45
+            elif ev == DuelEventKind.PLAYER_SHOT_HIT_BOSS:
+                reward -= 0.60
+            elif ev == DuelEventKind.PLAYER_MELEE_HIT_BOSS:
+                reward -= 0.65
+        return reward
+
+    def build_action_priors(
+        self, obs: DelayedBossObservation, dist: float
+    ) -> tuple[list[float], list[bool], list[bool]]:
+        stamina = float(obs.boss_stamina_ratio) * self._max_stamina
+        can_feint = int(obs.boss_consecutive_feints) < self._max_feints
+
+        logits = [-1e6] * 8
+        valid = [False] * 8
+        probe = [False] * 8
+
+        logits[int(BossActionId.IDLE)] = 0.0
+        valid[int(BossActionId.IDLE)] = True
+        logits[int(BossActionId.APPROACH)] = 2.05 if dist > 2.50 else 0.15
+        valid[int(BossActionId.APPROACH)] = True
+        logits[int(BossActionId.RETREAT)] = -0.65
+        valid[int(BossActionId.RETREAT)] = True
+
+        if stamina >= 14.0 and dist <= 2.65:
+            logits[int(BossActionId.SLASH)] = 2.05 if dist <= 2.55 else 0.60
+            valid[int(BossActionId.SLASH)] = True
+        if stamina >= 20.0 and dist <= 2.85:
+            logits[int(BossActionId.DELAY_SLASH)] = 1.65 if dist <= 2.75 else 0.40
+            valid[int(BossActionId.DELAY_SLASH)] = True
+        if stamina >= 20.0 and dist <= 3.50:
+            logits[int(BossActionId.THRUST)] = 1.35 if dist <= 3.45 else 0.30
+            valid[int(BossActionId.THRUST)] = True
+        if can_feint and stamina >= 24.0 and dist <= 2.75:
+            logits[int(BossActionId.FEINT)] = 1.05
+            valid[int(BossActionId.FEINT)] = True
+            if 1.6 <= dist <= 2.75 and stamina >= 24.0:
+                probe[int(BossActionId.FEINT)] = True
+        if stamina >= 22.0 and dist > 3.05:
+            logits[int(BossActionId.STEP_CHASE)] = (
+                2.15 if (dist > 3.40 and stamina >= 35.0) else (1.75 if dist > 3.20 else 1.25)
+            )
+            valid[int(BossActionId.STEP_CHASE)] = True
+
+        return logits, valid, probe
+
+    def map_params(self, param_vec: Sequence[float]) -> tuple[int, float]:
+        """Pure piecewise-linear range mapping from Layer 1 param_vec in [-1, 1]^2 to arena action parameters."""
+        p0 = max(-1.0, min(1.0, float(param_vec[0]))) if len(param_vec) > 0 else 0.0
+        p1 = max(-1.0, min(1.0, float(param_vec[1]))) if len(param_vec) > 1 else 0.0
+        raw_w = p0 * float(abs(self._windup_min)) if p0 < 0.0 else p0 * float(self._windup_max)
+        w_delta = max(self._windup_min, min(self._windup_max, int(round(raw_w))))
+        l_scale = max(self._lunge_min, min(self._lunge_max, 1.0 + p1 * 0.35))
+        return w_delta, l_scale
+
+    def to_decision(
+        self,
+        core_out: GearBrainOutput,
+        *,
+        action_override: BossActionId | None = None,
+        pred_x: float,
+        infer_ms: float,
+    ) -> BossDecision:
+        w_delta, l_scale = self.map_params(core_out.param_vec)
+        act = action_override if action_override is not None else BossActionId(core_out.action_idx)
+        return BossDecision(
+            action=act,
+            probe_active=bool(core_out.probe_active),
+            m_star_26bit=int(core_out.m_star_26bit),
+            gear_code=tuple(int(v) for v in core_out.gear_code),
+            order_flag=int(core_out.order_flag),
+            gain_bit=int(core_out.gain_bit),
+            predicted_player_x=float(pred_x),
+            surprise_z=float(core_out.surprise_z),
+            uncertainty=float(core_out.uncertainty),
+            ctm_ticks=int(core_out.think_ticks),
+            infer_ms=float(infer_ms),
+            windup_delta_frames=w_delta if action_override is None else 0,
+            lunge_scale=l_scale if action_override is None else 1.0,
+            generation=int(core_out.generation),
+        )
 
 
 class AdaptiveBossBrain:
-    """1ms Tactical Boss Brain coupling M8 frozen core with direct 26-bit gear modulation."""
+    """1ms Adaptive Boss Brain delegating to Layer 1 `GearBrainCore` via Layer 3 `DuelArenaAdapter`."""
 
     def __init__(
         self,
@@ -509,360 +532,94 @@ class AdaptiveBossBrain:
         self.spec = spec if spec is not None else load_duel_spec()
         self.adaptive = bool(adaptive)
         self.seed = int(seed)
+        self._ckpt_path = ckpt_path if ckpt_path is not None else DEFAULT_M8_CKPT
+        self._core_sha = _read_only_ckpt_sha256(self._ckpt_path)
+
         obs_cfg = self.spec["observation"]
+        self.core = GearBrainCore(
+            GearBrainConfig(
+                delay_frames=int(obs_cfg["delay_frames"]),
+                surprise_z_threshold=float(obs_cfg["exafference_surprise_z_threshold"]),
+                gear_switch_cooldown=int(obs_cfg["gear_switch_cooldown_frames"]),
+                gear_switch_hysteresis=float(obs_cfg["gear_switch_hysteresis_margin"]),
+                probe_uncertainty_threshold=float(obs_cfg["feint_probe_uncertainty_threshold"]),
+                probe_cooldown=int(obs_cfg["feint_probe_cooldown_frames"]),
+            )
+        )
+        self.adapter = DuelArenaAdapter(self.spec)
 
-        self.exaff = TacticalExafference(delay_frames=int(obs_cfg["delay_frames"]))
-        self.smc = TacticalSMCObserver(lam=float(obs_cfg["smc_forgetting_lambda"]))
-        self.core = _FrozenM8CoreBridge(ckpt_path=ckpt_path, seed=seed)
-
-        self._cd_max = int(obs_cfg["gear_switch_cooldown_frames"])
-        self._hyst_margin = float(obs_cfg["gear_switch_hysteresis_margin"])
-        self._feint_unc_thresh = float(obs_cfg["feint_probe_uncertainty_threshold"])
-        self._feint_probe_cd_max = int(obs_cfg["feint_probe_cooldown_frames"])
-
-        self._h = np.zeros(24, dtype=np.float32)
-        self._active_profile = "standard"
-        self._gear_code = _make_sparse_code(_TACTICAL_GEAR_PROFILES["standard"][0])
-        self._order_flag = 0
-        self._gain_bit = 1
-        self._m_star = encode_m_star_26bit(self._gear_code, order_flag=0, gain_bit=1)
-        self._switch_cd = 0
-        self._probe_cd = 0
-        self._soul_lock_frames = 0
-        self._last_action = BossActionId.IDLE
-        self._last_commit_action = BossActionId.IDLE
-        self._frames_since_commit = 999
-        self._decision_count = 0
-        self._last_probe = False
-        self._loaded_soul_profile: str | None = None
-        self._loaded_soul_code: np.ndarray | None = None
-        self._loaded_soul_order: int = 0
-        self._loaded_soul_gain: int = 1
+        self._decision_count: int = 0
+        self._last_action: BossActionId = BossActionId.IDLE
+        self._last_probe: bool = False
 
     def core_weights_sha256(self) -> str:
-        return self.core.sha256
+        return self._core_sha
 
     def load_boss_soul(self, packet_str: str) -> dict[str, Any]:
-        """Load a 5-byte Boss Soul packet (`H2A-XXXX-XXXX`) as the boss's initial gear."""
+        """P1A-4: Permanently install 40-bit Boss Soul as W_prior anchor (no 90F expiry)."""
         info = import_boss_soul_packet(packet_str)
-        self._loaded_soul_code = info["code"].copy()
-        self._loaded_soul_order = int(info["order_flag"])
-        self._loaded_soul_gain = int(info["gain_bit"])
-        origin = str(info["boss_origin_name"])
-        if origin == "boss_anti_parry":
-            self._loaded_soul_profile = "anti_parry"
-        elif origin == "boss_anti_kite":
-            self._loaded_soul_profile = "anti_kite"
-        elif origin == "boss_anti_dodge":
-            self._loaded_soul_profile = "anti_dodge"
-        elif origin == "boss_anti_punish":
-            self._loaded_soul_profile = "anti_punish"
-        else:
-            self._loaded_soul_profile = "standard"
-        self._apply_profile(self._loaded_soul_profile, custom_code=self._loaded_soul_code)
-        self._soul_lock_frames = 90
+        self.core.load_soul_anchor(
+            code=info["code"].tolist(),
+            order_flag=int(info["order_flag"]),
+            gain_bit=int(info["gain_bit"]),
+            generation=int(info["generation"]),
+        )
         return info
 
-    def export_current_boss_soul(self, generation: int = 1) -> dict[str, Any]:
-        _, _, _, origin_tag = _TACTICAL_GEAR_PROFILES.get(
-            self._active_profile, ((), 0, 1, "boss_adaptive_duelist")
-        )
+    def export_current_boss_soul(self, generation: int | None = None) -> dict[str, Any]:
+        gen = self.core.current_generation() if generation is None else int(generation)
         return export_boss_soul_packet(
-            code=self._gear_code,
-            order_flag=self._order_flag,
-            gain_bit=self._gain_bit,
-            origin_tag=origin_tag,
-            generation=generation,
-        )
-
-    def _apply_profile(self, name: str, custom_code: np.ndarray | None = None) -> None:
-        pairs, order_flag, gain_bit, _ = _TACTICAL_GEAR_PROFILES[name]
-        self._active_profile = name
-        self._gear_code = custom_code.copy() if custom_code is not None else _make_sparse_code(pairs)
-        self._order_flag = self._loaded_soul_order if custom_code is not None else order_flag
-        self._gain_bit = self._loaded_soul_gain if custom_code is not None else gain_bit
-        self._m_star = encode_m_star_26bit(
-            self._gear_code, order_flag=self._order_flag, gain_bit=self._gain_bit
+            code=self.core.gear_code,
+            order_flag=self.core.order_flag,
+            gain_bit=self.core.gain_bit,
+            origin_tag="boss_adaptive_duelist",
+            generation=gen,
         )
 
     def sleep_reset(self) -> None:
-        """INV-4: Clear awake fast-adaptation state & restore exact base state."""
-        self._loaded_soul_profile = None
-        self._loaded_soul_code = None
-        self._h = np.zeros(24, dtype=np.float32)
-        self._apply_profile("standard")
-        self._switch_cd = 0
-        self._probe_cd = 0
-        self._soul_lock_frames = 0
-        self._last_action = BossActionId.IDLE
-        self._last_commit_action = BossActionId.IDLE
-        self._frames_since_commit = 999
+        """INV-2 & P1A-4: Strictly zero W_fast, preserving loaded soul anchor (or blank slate)."""
+        self.core.sleep_reset()
         self._decision_count = 0
+        self._last_action = BossActionId.IDLE
         self._last_probe = False
-        self.exaff.reset()
-        self.smc.reset(np.zeros(16, dtype=np.float32))
 
     def reset(self, obs0: DelayedBossObservation) -> None:
-        feat0 = obs0.to_feature_vector()
-        self._h = np.zeros(24, dtype=np.float32)
-        self.exaff.reset()
-        self.smc.reset(feat0)
-        self._switch_cd = 0
-        self._probe_cd = 0
-        self._last_action = BossActionId.IDLE
-        self._last_commit_action = BossActionId.IDLE
-        self._frames_since_commit = 999
+        _ = obs0
+        self.core.reset()
         self._decision_count = 0
+        self._last_action = BossActionId.IDLE
         self._last_probe = False
-        if self._loaded_soul_profile is not None:
-            self._apply_profile(self._loaded_soul_profile, custom_code=self._loaded_soul_code)
-            self._soul_lock_frames = 90
-        else:
-            self._apply_profile("standard")
-            self._soul_lock_frames = 0
 
-    def _select_target_profile(self, smc_vec: TacticalSMCVector) -> tuple[str, float]:
-        scores = {
-            "anti_parry": smc_vec.r_parry_greed * 1.45,
-            "anti_kite": smc_vec.r_kite_pressure * 1.35,
-            "anti_dodge": max(0.0, -smc_vec.r_dodge_dir) * 1.40,
-            "anti_punish": smc_vec.r_punish_speed * 0.85,
-        }
-        best_name = max(scores, key=lambda k: scores[k])
-        best_val = scores[best_name]
-        if best_val < 0.28:
-            return "standard", 0.28
-        return best_name, best_val
-
-    def _compute_condition_basis(
-        self, obs: DelayedBossObservation, dist: float
-    ) -> np.ndarray:
-        """8-dim tactical condition basis `phi` mapped 1:1 to 64 gear slots (`cond * 8 + act`)."""
-        p_st = obs.delayed_player_state
-        post_feint = (
-            1.0
-            if (
-                self._last_commit_action == BossActionId.FEINT
-                and self._frames_since_commit <= 28
-            )
-            or obs.boss_consecutive_feints > 0
-            else 0.0
-        )
-        return np.array(
-            [
-                1.0,  # 0: bias
-                1.0 if dist <= 2.75 else 0.0,  # 1: close
-                1.0 if (2.55 < dist <= 3.45) else 0.0,  # 2: mid-long
-                1.0 if dist > 3.15 else 0.0,  # 3: far
-                1.0
-                if p_st
-                in (
-                    PlayerStateId.PARRY_STARTUP,
-                    PlayerStateId.PARRY_ACTIVE,
-                    PlayerStateId.PARRY_RECOVER,
-                )
-                else 0.0,  # 4: player parry
-                1.0 if p_st == PlayerStateId.DODGE else 0.0,  # 5: player dodge
-                1.0
-                if (
-                    p_st in (PlayerStateId.SHOT_CAST, PlayerStateId.SHOT_RECOVER)
-                    or obs.delayed_projectile_count > 0
-                )
-                else 0.0,  # 6: ranged threat
-                post_feint,  # 7: post-feint window
-            ],
-            dtype=np.float32,
-        )
-
-    def decide(self, obs: DelayedBossObservation) -> BossDecision:
-        t0 = time.perf_counter()
-        feat16 = obs.to_feature_vector()
-        self._frames_since_commit = min(999, self._frames_since_commit + 1)
-
-        # 1. Dream-overlay prediction of world-coordinate player position (pure Exafference)
-        pred_vx = obs.delayed_player_vx * 0.85
-        pred_x = max(0.0, min(12.0, obs.delayed_player_x + pred_vx * float(obs.delay_frames)))
-        z_pred = np.array(
-            [
-                pred_x / 12.0,
-                pred_vx * 4.0,
-                0.0,
-                0.0,
-            ],
-            dtype=np.float32,
-        )
-
-        # 2. Strictly Causal Exafference & time-aligned Tactical SMC update
-        ex_out = self.exaff.step(z_pred, feat16, probe_active=self._last_probe, obs=obs)
-        smc_out = self.smc.observe(
-            np.array([float(self._last_action) / 7.0], dtype=np.float32),
-            feat16,
-            probe_active=self._last_probe,
-            obs=obs,
-        )
-        smc_vec: TacticalSMCVector = smc_out["smc_vec"]
-        uncertainty = float(smc_out["uncertainty"])
-        surprise_z = float(ex_out["exaff_z"])
-
-        # 3. Gear switching with cooldown + hysteresis + loaded-soul grace window
-        self._switch_cd = max(0, self._switch_cd - 1)
-        self._probe_cd = max(0, self._probe_cd - 1)
-        self._soul_lock_frames = max(0, self._soul_lock_frames - 1)
-
-        if self.adaptive:
-            target_prof, target_score = self._select_target_profile(smc_vec)
-            cur_scores = {
-                "standard": 0.25,
-                "anti_parry": smc_vec.r_parry_greed * 1.45,
-                "anti_kite": smc_vec.r_kite_pressure * 1.35,
-                "anti_dodge": max(0.0, -smc_vec.r_dodge_dir) * 1.40,
-                "anti_punish": smc_vec.r_punish_speed * 0.85,
-            }
-            cur_score = cur_scores.get(self._active_profile, 0.25)
-            if should_switch_gear_profile(
-                active_profile=self._active_profile,
-                target_profile=target_prof,
-                cur_score=cur_score,
-                target_score=target_score,
-                hyst_margin=self._hyst_margin,
-                ema_surprise_z=float(ex_out["ema_surprise_z"]),
-                switch_cd=self._switch_cd,
-                soul_lock_frames=self._soul_lock_frames,
-            ):
-                self._apply_profile(target_prof)
-                self._switch_cd = self._cd_max
-
-        # 4. Frozen M8 Core CTM step (with active 26-bit sparse gear & non-commutative order)
-        gain = 1.35 if self._gain_bit else 0.70
-        self._h, ctm_ticks = self.core.step_ctm_np(
-            self._h,
-            feat16,
-            smc_out["smc_array"],
-            self._gear_code,
-            self._order_flag,
-            gain,
-            max_ticks=4 if self.adaptive else 2,
-        )
-
-        # 5. Action Selection: Fair full-moveset baseline vs Direct 26-bit Gear-Modulated Policy
-        dist = abs(obs.delayed_player_x - obs.boss_x)
-        stamina = obs.boss_stamina_ratio * float(self.spec["boss"]["max_stamina"])
-        can_feint = obs.boss_consecutive_feints < int(self.spec["boss"]["max_consecutive_feints"])
-        probe_active = False
-        action = BossActionId.IDLE
-
+    def _baseline_action(self, obs: DelayedBossObservation, dist: float) -> BossActionId:
+        """Fair non-adaptive sword boss baseline: full 5-move set on fixed deterministic mix."""
+        stamina = float(obs.boss_stamina_ratio) * float(self.spec["boss"]["max_stamina"])
+        can_feint = int(obs.boss_consecutive_feints) < int(self.spec["boss"]["max_consecutive_feints"])
         if obs.boss_state not in (BossStateId.IDLE, BossStateId.APPROACH):
-            action = BossActionId.IDLE
-        elif not self.adaptive:
-            # Fair non-adaptive sword boss baseline: has access to ALL 5 combat moves
-            # on a fixed deterministic mixed schedule (no SMC / no gear modulation).
-            if dist > 3.25:
-                if stamina >= 24.0 and (self._decision_count % 3 == 0):
-                    action = BossActionId.STEP_CHASE
-                else:
-                    action = BossActionId.APPROACH
-            elif dist > 2.55:
-                if stamina >= 20.0 and (self._decision_count % 4 == 0):
-                    action = BossActionId.THRUST
-                else:
-                    action = BossActionId.APPROACH
+            return BossActionId.IDLE
+        if dist > 3.25:
+            if stamina >= 24.0 and (self._decision_count % 3 == 0):
+                action = BossActionId.STEP_CHASE
             else:
-                slot = self._decision_count % 5
-                if slot in (0, 1) and stamina >= 16.0:
-                    action = BossActionId.SLASH
-                elif slot == 2 and stamina >= 18.0:
-                    action = BossActionId.THRUST
-                elif slot == 3 and stamina >= 20.0:
-                    action = BossActionId.DELAY_SLASH
-                elif slot == 4 and can_feint and stamina >= 22.0:
-                    action = BossActionId.FEINT
-                elif stamina >= 16.0:
-                    action = BossActionId.SLASH
-                else:
-                    action = BossActionId.IDLE
-            if action in (
-                BossActionId.SLASH,
-                BossActionId.DELAY_SLASH,
-                BossActionId.THRUST,
-                BossActionId.FEINT,
-                BossActionId.STEP_CHASE,
-            ):
-                self._decision_count += 1
+                action = BossActionId.APPROACH
+        elif dist > 2.55:
+            if stamina >= 20.0 and (self._decision_count % 4 == 0):
+                action = BossActionId.THRUST
+            else:
+                action = BossActionId.APPROACH
         else:
-            # Direct Gear-Modulated Logit Policy (zero hardcoded profile if/else!)
-            logits = np.full(8, -1e6, dtype=np.float32)
-            logits[int(BossActionId.IDLE)] = 0.0
-            logits[int(BossActionId.APPROACH)] = 2.05 if dist > 2.50 else 0.15
-            logits[int(BossActionId.RETREAT)] = -0.65
-
-            if stamina >= 14.0 and dist <= 2.65:
-                logits[int(BossActionId.SLASH)] = 2.15 if dist <= 2.55 else 0.60
-            if stamina >= 20.0 and dist <= 2.85:
-                logits[int(BossActionId.DELAY_SLASH)] = 1.60 if dist <= 2.75 else 0.40
-            if stamina >= 18.0 and dist <= 3.50:
-                logits[int(BossActionId.THRUST)] = 1.50 if dist <= 3.45 else 0.30
-            if can_feint and stamina >= 16.0 and dist <= 2.75:
-                logits[int(BossActionId.FEINT)] = 1.05
-            if stamina >= 22.0 and dist > 3.05:
-                logits[int(BossActionId.STEP_CHASE)] = (
-                    2.15 if (dist > 3.40 and stamina >= 35.0) else (1.75 if dist > 3.20 else 1.25)
-                )
-
-            # Active Feint Probe when epistemic uncertainty is high
-            if (
-                can_feint
-                and self._probe_cd == 0
-                and uncertainty >= self._feint_unc_thresh
-                and 1.6 <= dist <= 2.75
-                and stamina >= 22.0
-            ):
-                logits[int(BossActionId.FEINT)] += 3.20
-                probe_active = True
-                self._probe_cd = self._feint_probe_cd_max
-
-            # 1) Direct 64-slot sparse ternary gear modulation: idx = cond_id * 8 + act_id
-            phi = self._compute_condition_basis(obs, dist)
-            nz = np.flatnonzero(self._gear_code != 0)
-            for idx in nz:
-                act_id = int(idx) & 7
-                cond_id = int(idx) >> 3
-                if logits[act_id] > -1e5:
-                    logits[act_id] += gain * float(self._gear_code[idx]) * 1.90 * float(phi[cond_id])
-
-            # 2) Non-commutative temporal order operator (order_flag in {0, 1})
-            post_feint = float(phi[7]) > 0.5
-            post_chase = (
-                self._last_commit_action == BossActionId.STEP_CHASE
-                and self._frames_since_commit <= 24
-            )
-            if self._order_flag == 1:
-                # Bait -> Punish order (FEINT o DELAY_SLASH != DELAY_SLASH o FEINT)
-                if post_feint:
-                    if logits[int(BossActionId.DELAY_SLASH)] > -1e5:
-                        logits[int(BossActionId.DELAY_SLASH)] += 2.30 * gain
-                    if logits[int(BossActionId.THRUST)] > -1e5:
-                        logits[int(BossActionId.THRUST)] += 0.30 * gain
-                    if logits[int(BossActionId.FEINT)] > -1e5:
-                        logits[int(BossActionId.FEINT)] -= 2.00 * gain
+            slot = self._decision_count % 5
+            if slot in (0, 1) and stamina >= 16.0:
+                action = BossActionId.SLASH
+            elif slot == 2 and stamina >= 18.0:
+                action = BossActionId.THRUST
+            elif slot == 3 and stamina >= 20.0:
+                action = BossActionId.DELAY_SLASH
+            elif slot == 4 and can_feint and stamina >= 22.0:
+                action = BossActionId.FEINT
+            elif stamina >= 16.0:
+                action = BossActionId.SLASH
             else:
-                # Pressure -> Pierce order (STEP_CHASE o THRUST)
-                if post_chase:
-                    if logits[int(BossActionId.THRUST)] > -1e5:
-                        logits[int(BossActionId.THRUST)] += 2.20 * gain
-                    if logits[int(BossActionId.SLASH)] > -1e5:
-                        logits[int(BossActionId.SLASH)] += 0.80 * gain
-                    if logits[int(BossActionId.FEINT)] > -1e5:
-                        logits[int(BossActionId.FEINT)] -= 1.20 * gain
-
-            # 3) Bounded readout from frozen M8 CTM hidden state `self._h`
-            ctm_bias = self.core.readout_action_bias(self._h)
-            valid = logits > -1e5
-            logits[valid] += ctm_bias[valid]
-
-            action = BossActionId(int(np.argmax(logits)))
-            if action == BossActionId.FEINT:
-                probe_active = True
-
+                action = BossActionId.IDLE
         if action in (
             BossActionId.SLASH,
             BossActionId.DELAY_SLASH,
@@ -870,23 +627,50 @@ class AdaptiveBossBrain:
             BossActionId.FEINT,
             BossActionId.STEP_CHASE,
         ):
-            self._last_commit_action = action
-            self._frames_since_commit = 0
+            self._decision_count += 1
+        return action
 
-        self._last_action = action
-        self._last_probe = probe_active
-        infer_ms = (time.perf_counter() - t0) * 1000.0
+    def decide(self, obs: DelayedBossObservation) -> BossDecision:
+        t0 = time.perf_counter()
+        dist = abs(float(obs.delayed_player_x) - float(obs.boss_x))
+        can_decide = obs.boss_state in (BossStateId.IDLE, BossStateId.APPROACH)
 
-        return BossDecision(
-            action=action,
-            probe_active=probe_active,
-            m_star_26bit=int(self._m_star),
-            gear_code=tuple(int(v) for v in self._gear_code.tolist()),
-            order_flag=int(self._order_flag),
-            gain_bit=int(self._gain_bit),
-            predicted_player_x=float(pred_x),
-            surprise_z=float(surprise_z),
-            uncertainty=float(uncertainty),
-            ctm_ticks=int(ctm_ticks),
-            infer_ms=float(infer_ms),
+        obs_vec, z_pred, pred_x = self.adapter.extract_obs_and_prediction(obs)
+        reward = self.adapter.extract_reward(obs)
+        phi = self.adapter.compute_condition_basis(
+            obs,
+            dist,
+            last_commit_action=self.core.state.last_commit_action,
+            frames_since_commit=self.core.state.frames_since_commit,
         )
+        base_logits, valid_mask, probe_mask = self.adapter.build_action_priors(obs, dist)
+
+        core_out = self.core.step(
+            obs_vec=obs_vec,
+            z_pred=z_pred,
+            phi=phi,
+            base_logits=base_logits,
+            valid_action_mask=valid_mask,
+            reward_signal=reward,
+            probe_mask=probe_mask,
+            commit_actions_mask=self.adapter.COMMIT_MASK,
+            can_decide=can_decide and self.adaptive,
+            adaptive=self.adaptive,
+        )
+
+        action_override: BossActionId | None = None
+        if not self.adaptive:
+            action_override = self._baseline_action(obs, dist)
+        elif not can_decide:
+            action_override = BossActionId.IDLE
+
+        infer_ms = (time.perf_counter() - t0) * 1000.0
+        dec = self.adapter.to_decision(
+            core_out,
+            action_override=action_override,
+            pred_x=pred_x,
+            infer_ms=infer_ms,
+        )
+        self._last_action = dec.action
+        self._last_probe = dec.probe_active
+        return dec
