@@ -32,6 +32,7 @@ BOSS_ORIGIN_ID_TO_NAME: dict[int, str] = {
     35: "boss_anti_kite",
     36: "boss_anti_punish",
     37: "boss_adaptive_duelist",
+    38: "player_adaptive_haguruma",
 }
 BOSS_ORIGIN_NAME_TO_ID: dict[str, int] = {v: k for k, v in BOSS_ORIGIN_ID_TO_NAME.items()}
 
@@ -124,6 +125,17 @@ class BossActionId(IntEnum):
     THRUST = 5
     FEINT = 6
     STEP_CHASE = 7
+
+
+class PlayerActionId(IntEnum):
+    IDLE = 0
+    APPROACH = 1
+    RETREAT = 2
+    DODGE_BACK = 3
+    DODGE_CROSSUP = 4
+    PARRY = 5
+    MELEE_SPIN = 6
+    RANGED_SHOT = 7
 
 
 class DuelEventKind(IntEnum):
@@ -219,6 +231,54 @@ class BossDecision:
             ("surprise_z", self.surprise_z),
             ("uncertainty", self.uncertainty),
             ("infer_ms", self.infer_ms),
+        ):
+            if not math.isfinite(val):
+                raise ValueError(f"{name} must be finite, got {val}")
+
+
+@dataclass(frozen=True)
+class PlayerDecision:
+    """High-level player decision output by AdaptivePlayerBrain (Layer 1 GearBrainCore)."""
+
+    action: PlayerActionId
+    player_input: PlayerInput
+    probe_active: bool = False
+    m_star_26bit: int = 0
+    gear_code: tuple[int, ...] = field(default_factory=lambda: (0,) * 64)
+    order_flag: int = 0
+    gain_bit: int = 1
+    predicted_boss_x: float = 9.0
+    surprise_z: float = 0.0
+    uncertainty: float = 0.0
+    ctm_ticks: int = 1
+    infer_ms: float = 0.0
+    spacing_offset: float = 0.0
+    aggression_bias: float = 0.0
+    generation: int = 0
+    gear_switched: bool = False
+    rolled_back: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.action, PlayerActionId):
+            raise TypeError(f"action must be PlayerActionId, got {type(self.action)}")
+        if len(self.gear_code) != 64:
+            raise ValueError(f"gear_code must have length 64, got {len(self.gear_code)}")
+        active = sum(1 for v in self.gear_code if v != 0)
+        if active > 4:
+            raise ValueError(f"gear_code sparsity violation: ||m||_0={active} > 4")
+        if any(v not in (-1, 0, 1) for v in self.gear_code):
+            raise ValueError("gear_code values must be in {-1, 0, +1}")
+        if not (0 <= self.m_star_26bit < (1 << 26)):
+            raise ValueError(f"m_star_26bit out of 26-bit range: {self.m_star_26bit}")
+        if not (0 <= int(self.generation) <= 15):
+            raise ValueError(f"generation={self.generation} out of [0, 15]")
+        for name, val in (
+            ("predicted_boss_x", self.predicted_boss_x),
+            ("surprise_z", self.surprise_z),
+            ("uncertainty", self.uncertainty),
+            ("infer_ms", self.infer_ms),
+            ("spacing_offset", self.spacing_offset),
+            ("aggression_bias", self.aggression_bias),
         ):
             if not math.isfinite(val):
                 raise ValueError(f"{name} must be finite, got {val}")
@@ -370,6 +430,47 @@ class DelayedBossObservation:
             ],
             dtype=np.float32,
         )
+
+
+@dataclass(frozen=True)
+class DelayedPlayerObservation:
+    """Strictly causal observation visible to Haguruma-chan AI at time `t` (delay_frames >= 9)."""
+
+    current_frame: int
+    observed_boss_frame: int
+    delay_frames: int
+    player_x: float
+    player_vx: float
+    player_facing: int
+    player_hp_ratio: float
+    player_stamina_ratio: float
+    player_state: PlayerStateId
+    player_state_frame: int
+    player_cooldown: int
+    active_projectile_count: int
+    delayed_boss_x: float
+    delayed_boss_vx: float
+    delayed_boss_facing: int
+    delayed_boss_state: BossStateId
+    delayed_boss_state_frame: int
+    delayed_boss_hp_ratio: float
+    delayed_last_event: DuelEventKind
+    delayed_events: tuple[DuelEventKind, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.delay_frames < 9:
+            raise ValueError(f"Anti-cheat invariant: delay_frames={self.delay_frames} < 9")
+        if self.current_frame >= self.delay_frames:
+            if self.observed_boss_frame > self.current_frame - self.delay_frames:
+                raise ValueError(
+                    f"Causal leak detected: observed_boss_frame={self.observed_boss_frame} > "
+                    f"current_frame - delay_frames ({self.current_frame - self.delay_frames})"
+                )
+        elif self.observed_boss_frame != 0:
+            raise ValueError(
+                f"Startup causal leak: for current_frame={self.current_frame} < delay_frames="
+                f"{self.delay_frames}, observed_boss_frame must be 0, got {self.observed_boss_frame}"
+            )
 
 
 @dataclass(frozen=True)
