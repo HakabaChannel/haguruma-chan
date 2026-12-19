@@ -23,6 +23,7 @@ from haguruma.game_env.contracts import (
     BossDecision,
     BossStateId,
     DelayedBossObservation,
+    DelayedPlayerObservation,
     DuelEventKind,
     DuelState,
     FighterState,
@@ -102,6 +103,19 @@ class _PlayerSnapshot:
     boss_facing: int
 
 
+@dataclass(frozen=True)
+class _BossSnapshot:
+    frame: int
+    x: float
+    vx: float
+    facing: int
+    state: BossStateId
+    state_frame: int
+    hp_ratio: float
+    last_event: DuelEventKind
+    events: tuple[DuelEventKind, ...]
+
+
 class DuelArena:
     """Deterministic 60Hz 2D side-view duel simulator matching `duel_spec.json`."""
 
@@ -110,6 +124,9 @@ class DuelArena:
         self.delay_frames = int(self.spec["observation"]["delay_frames"])
         self._rng = random.Random(seed)
         self._delay_guard: CausalDelayGuard[_PlayerSnapshot] = CausalDelayGuard(
+            delay_frames=self.delay_frames
+        )
+        self._player_delay_guard: CausalDelayGuard[_BossSnapshot] = CausalDelayGuard(
             delay_frames=self.delay_frames
         )
         self._active_windup_frames: int = 18
@@ -137,6 +154,20 @@ class DuelArena:
             boss_x=st.boss.x,
             boss_state=BossStateId(st.boss.state),
             boss_facing=st.boss.facing,
+        )
+
+    def _make_boss_snapshot(self, st: DuelState) -> _BossSnapshot:
+        b_max_hp = float(self.spec["boss"]["max_hp"])
+        return _BossSnapshot(
+            frame=st.frame,
+            x=st.boss.x,
+            vx=st.boss.vx,
+            facing=st.boss.facing,
+            state=BossStateId(st.boss.state),
+            state_frame=st.boss.state_frame,
+            hp_ratio=st.boss.hp / b_max_hp,
+            last_event=st.last_event,
+            events=st.events,
         )
 
     def reset(self, seed: int | None = None) -> DuelState:
@@ -186,6 +217,8 @@ class DuelArena:
         )
         snap0 = self._make_player_snapshot(self.state)
         self._delay_guard.reset(snap0, initial_frame=0)
+        bsnap0 = self._make_boss_snapshot(self.state)
+        self._player_delay_guard.reset(bsnap0, initial_frame=0)
         return self.state
 
     def get_delayed_boss_observation(self) -> DelayedBossObservation:
@@ -219,6 +252,36 @@ class DuelArena:
             delayed_boss_state=snap.boss_state,
             delayed_boss_facing=snap.boss_facing,
             delayed_events=snap.events,
+        )
+
+    def get_delayed_player_observation(self) -> DelayedPlayerObservation:
+        """Return strictly causal player observation via Layer 2 CausalDelayGuard (delay_frames >= 9)."""
+        st = self.state
+        p_max_hp = float(self.spec["player"]["max_hp"])
+        p_max_st = float(self.spec["player"]["max_stamina"])
+        obs_frame, bsnap = self._player_delay_guard.peek(current_frame=st.frame)
+        active_projs = sum(1 for pr in st.projectiles if pr.active)
+        return DelayedPlayerObservation(
+            current_frame=st.frame,
+            observed_boss_frame=obs_frame,
+            delay_frames=self.delay_frames,
+            player_x=st.player.x,
+            player_vx=st.player.vx,
+            player_facing=st.player.facing,
+            player_hp_ratio=st.player.hp / p_max_hp,
+            player_stamina_ratio=st.player.stamina / p_max_st,
+            player_state=PlayerStateId(st.player.state),
+            player_state_frame=st.player.state_frame,
+            player_cooldown=st.player.cooldown,
+            active_projectile_count=active_projs,
+            delayed_boss_x=bsnap.x,
+            delayed_boss_vx=bsnap.vx,
+            delayed_boss_facing=bsnap.facing,
+            delayed_boss_state=bsnap.state,
+            delayed_boss_state_frame=bsnap.state_frame,
+            delayed_boss_hp_ratio=bsnap.hp_ratio,
+            delayed_last_event=bsnap.last_event,
+            delayed_events=bsnap.events,
         )
 
     def _is_player_iframe(self, p_state: int, p_sf: int) -> bool:
@@ -616,6 +679,7 @@ class DuelArena:
             winner=winner,
         )
         self._delay_guard.push(self.state.frame, self._make_player_snapshot(self.state))
+        self._player_delay_guard.push(self.state.frame, self._make_boss_snapshot(self.state))
         return self.state
 
 

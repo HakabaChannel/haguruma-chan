@@ -31,7 +31,11 @@ from haguruma.game_env.contracts import (
     BossDecision,
     BossStateId,
     DelayedBossObservation,
+    DelayedPlayerObservation,
     DuelEventKind,
+    PlayerActionId,
+    PlayerDecision,
+    PlayerInput,
     PlayerStateId,
     TacticalSMCVector,
     load_duel_spec,
@@ -674,3 +678,283 @@ class AdaptiveBossBrain:
         self._last_action = dec.action
         self._last_probe = dec.probe_active
         return dec
+
+
+class HagurumaPlayerAdapter:
+    """Thin Layer 3 adapter mapping Haguruma-chan delayed obs/events to Layer 1 GearBrainCore."""
+
+    COMMIT_MASK: tuple[bool, ...] = (False, False, False, True, True, True, True, True)
+
+    def __init__(self, spec: dict[str, Any]) -> None:
+        self.spec = spec
+        ps = spec["player"]
+        self._max_stamina = float(ps["max_stamina"])
+        self._dodge_cost = float(ps["dodge"]["stamina_cost"])
+        self._parry_cost = float(ps["parry"]["stamina_cost"])
+        self._melee_cost = float(ps["melee_spin"]["stamina_cost"])
+        self._shot_cost = float(ps["ranged_shot"]["stamina_cost"])
+        self._max_projs = int(ps["ranged_shot"]["max_active_projectiles"])
+
+    def map_params(self, param_vec: Sequence[float]) -> tuple[float, float]:
+        """Pure linear mapping from Layer 1 param_vec in [-1, 1]^2 to (spacing_offset, aggression_bias)."""
+        p0 = max(-1.0, min(1.0, float(param_vec[0]))) if len(param_vec) > 0 else 0.0
+        p1 = max(-1.0, min(1.0, float(param_vec[1]))) if len(param_vec) > 1 else 0.0
+        return p0 * 0.65, p1 * 0.45
+
+    def compute_condition_basis(
+        self,
+        obs: DelayedPlayerObservation,
+        dist: float,
+        spacing_offset: float,
+    ) -> tuple[float, ...]:
+        """8-dim condition basis `phi` from strictly delayed boss state and self stamina."""
+        b_st = obs.delayed_boss_state
+        near_th = 2.15 + spacing_offset
+        far_th = 3.65 + spacing_offset
+        boss_atk = 1.0 if b_st in (
+            BossStateId.SLASH_WINDUP,
+            BossStateId.DELAY_WINDUP,
+            BossStateId.THRUST_WINDUP,
+            BossStateId.SLASH_ACTIVE,
+            BossStateId.DELAY_ACTIVE,
+            BossStateId.THRUST_ACTIVE,
+        ) else 0.0
+        boss_vuln = 1.0 if b_st in (
+            BossStateId.STAGGER,
+            BossStateId.SLASH_RECOVER,
+            BossStateId.DELAY_RECOVER,
+            BossStateId.THRUST_RECOVER,
+            BossStateId.HITSTUN,
+        ) else 0.0
+        boss_feint = 1.0 if b_st in (
+            BossStateId.FEINT_WINDUP,
+            BossStateId.FEINT_CANCEL,
+            BossStateId.STEP_CHASE,
+        ) else 0.0
+        return (
+            1.0,
+            1.0 if dist <= near_th else 0.0,
+            1.0 if (near_th < dist <= far_th) else 0.0,
+            1.0 if dist > far_th else 0.0,
+            boss_atk,
+            boss_vuln,
+            boss_feint,
+            1.0 if obs.player_stamina_ratio < 0.35 else 0.0,
+        )
+
+    def extract_obs_and_prediction(
+        self, obs: DelayedPlayerObservation
+    ) -> tuple[tuple[float, float, float, float], tuple[float, float, float, float], float]:
+        pred_vx = float(obs.delayed_boss_vx) * 0.85
+        pred_x = max(0.0, min(12.0, float(obs.delayed_boss_x) + pred_vx * float(obs.delay_frames)))
+        z_pred = (pred_x / 12.0, pred_vx * 4.0, 0.0, 0.0)
+        b_st = int(obs.delayed_boss_state)
+        boss_threat = 1.0 if b_st in (2, 3, 5, 6, 8, 9, 11) else 0.0
+        obs_vec = (
+            float(obs.delayed_boss_x) / 12.0,
+            float(obs.delayed_boss_vx) * 4.0,
+            boss_threat,
+            float(obs.delayed_last_event) / 8.0,
+        )
+        return obs_vec, z_pred, pred_x
+
+    def extract_reward(self, obs: DelayedPlayerObservation) -> float:
+        """Pure scalar reward signal for Layer 1 (zero hand-crafted boss-move counters)."""
+        events = (
+            obs.delayed_events
+            if obs.delayed_events
+            else ((obs.delayed_last_event,) if obs.delayed_last_event != DuelEventKind.NONE else ())
+        )
+        reward = 0.0
+        for ev in events:
+            if ev == DuelEventKind.PLAYER_PARRIED_BOSS:
+                reward += 1.65
+            elif ev == DuelEventKind.PLAYER_SHOT_CRIT_STAGGER:
+                reward += 1.35
+            elif ev == DuelEventKind.PLAYER_MELEE_HIT_BOSS:
+                reward += 0.85
+            elif ev == DuelEventKind.PLAYER_SHOT_HIT_BOSS:
+                reward += 0.75
+            elif ev == DuelEventKind.PLAYER_DODGED_BOSS:
+                reward += 0.65
+            elif ev == DuelEventKind.BOSS_WHIFF:
+                reward += 0.30
+            elif ev == DuelEventKind.BOSS_HIT_PLAYER:
+                reward -= 1.50
+            elif ev == DuelEventKind.BOSS_FEINT_BAITED_PARRY:
+                reward -= 0.95
+        return reward
+
+    def build_action_priors(
+        self,
+        obs: DelayedPlayerObservation,
+        dist: float,
+        spacing_offset: float,
+        aggression_bias: float,
+    ) -> tuple[list[float], list[bool], list[bool]]:
+        stamina = float(obs.player_stamina_ratio) * self._max_stamina
+        can_dodge = (obs.player_cooldown == 0) and (stamina >= self._dodge_cost)
+        can_parry = stamina >= self._parry_cost
+        can_melee = stamina >= self._melee_cost
+        can_shot = (stamina >= self._shot_cost) and (obs.active_projectile_count < self._max_projs)
+        eff_dist = dist - spacing_offset
+
+        logits = [-1e6] * 8
+        valid = [False] * 8
+        probe = [False] * 8
+
+        logits[int(PlayerActionId.IDLE)] = 0.0
+        valid[int(PlayerActionId.IDLE)] = True
+        logits[int(PlayerActionId.APPROACH)] = (1.55 if eff_dist > 2.35 else 0.10) + 0.35 * aggression_bias
+        valid[int(PlayerActionId.APPROACH)] = True
+        logits[int(PlayerActionId.RETREAT)] = (0.35 if eff_dist < 1.85 else -0.45) - 0.35 * aggression_bias
+        valid[int(PlayerActionId.RETREAT)] = True
+
+        if can_dodge and eff_dist <= 3.60:
+            logits[int(PlayerActionId.DODGE_BACK)] = 0.85 - 0.30 * aggression_bias
+            valid[int(PlayerActionId.DODGE_BACK)] = True
+            logits[int(PlayerActionId.DODGE_CROSSUP)] = 0.70 + 0.30 * aggression_bias
+            valid[int(PlayerActionId.DODGE_CROSSUP)] = True
+            if 1.40 <= eff_dist <= 3.10:
+                probe[int(PlayerActionId.DODGE_CROSSUP)] = True
+        if can_parry and eff_dist <= 3.45:
+            logits[int(PlayerActionId.PARRY)] = 0.90 + 0.15 * aggression_bias
+            valid[int(PlayerActionId.PARRY)] = True
+        if can_melee and dist <= 2.05:
+            logits[int(PlayerActionId.MELEE_SPIN)] = (1.45 if dist <= 1.65 else 0.55) + 0.45 * aggression_bias
+            valid[int(PlayerActionId.MELEE_SPIN)] = True
+        if can_shot and dist >= 1.55:
+            logits[int(PlayerActionId.RANGED_SHOT)] = (1.30 if eff_dist >= 2.20 else 0.45) + 0.35 * aggression_bias
+            valid[int(PlayerActionId.RANGED_SHOT)] = True
+            if eff_dist >= 2.50:
+                probe[int(PlayerActionId.RANGED_SHOT)] = True
+
+        return logits, valid, probe
+
+    def action_to_input(self, action: PlayerActionId, obs: DelayedPlayerObservation) -> PlayerInput:
+        to_boss = 1 if obs.delayed_boss_x >= obs.player_x else -1
+        if action == PlayerActionId.APPROACH:
+            return PlayerInput(move_dir=to_boss)
+        if action == PlayerActionId.RETREAT:
+            return PlayerInput(move_dir=-to_boss)
+        if action == PlayerActionId.DODGE_BACK:
+            return PlayerInput(move_dir=-to_boss, dodge=True)
+        if action == PlayerActionId.DODGE_CROSSUP:
+            return PlayerInput(move_dir=to_boss, dodge=True)
+        if action == PlayerActionId.PARRY:
+            return PlayerInput(move_dir=0, parry=True)
+        if action == PlayerActionId.MELEE_SPIN:
+            return PlayerInput(move_dir=0, melee=True)
+        if action == PlayerActionId.RANGED_SHOT:
+            return PlayerInput(move_dir=0, shoot=True)
+        return PlayerInput(move_dir=0)
+
+
+class AdaptivePlayerBrain:
+    """Haguruma-chan Adaptive Player Brain running the identical Layer 1 GearBrainCore."""
+
+    def __init__(
+        self,
+        spec: dict[str, Any] | None = None,
+        *,
+        adaptive: bool = True,
+        seed: int = 42,
+    ) -> None:
+        self.spec = spec if spec is not None else load_duel_spec()
+        self.adaptive = bool(adaptive)
+        self.seed = int(seed)
+        obs_cfg = self.spec["observation"]
+        self.core = GearBrainCore(
+            GearBrainConfig(
+                delay_frames=int(obs_cfg["delay_frames"]),
+                surprise_z_threshold=float(obs_cfg["exafference_surprise_z_threshold"]),
+                gear_switch_cooldown=int(obs_cfg["gear_switch_cooldown_frames"]),
+                gear_switch_hysteresis=float(obs_cfg["gear_switch_hysteresis_margin"]),
+                probe_uncertainty_threshold=float(obs_cfg["feint_probe_uncertainty_threshold"]),
+                probe_cooldown=int(obs_cfg["feint_probe_cooldown_frames"]),
+            )
+        )
+        self.adapter = HagurumaPlayerAdapter(self.spec)
+        self.switch_count: int = 0
+
+    def load_player_soul(self, packet_str: str) -> dict[str, Any]:
+        info = import_boss_soul_packet(packet_str)
+        self.core.load_soul_anchor(
+            code=info["code"].tolist(),
+            order_flag=int(info["order_flag"]),
+            gain_bit=int(info["gain_bit"]),
+            generation=int(info["generation"]),
+        )
+        self.switch_count = 0
+        return info
+
+    def export_current_player_soul(self, generation: int | None = None) -> dict[str, Any]:
+        gen = self.core.current_generation() if generation is None else int(generation)
+        return export_boss_soul_packet(
+            code=self.core.gear_code,
+            order_flag=self.core.order_flag,
+            gain_bit=self.core.gain_bit,
+            origin_tag="player_adaptive_haguruma",
+            generation=gen,
+        )
+
+    def sleep_reset(self) -> None:
+        self.core.sleep_reset()
+        self.switch_count = 0
+
+    def reset(self, obs0: DelayedPlayerObservation | None = None) -> None:
+        _ = obs0
+        self.core.reset()
+        self.switch_count = 0
+
+    def decide(self, obs: DelayedPlayerObservation) -> PlayerDecision:
+        t0 = time.perf_counter()
+        dist = abs(float(obs.delayed_boss_x) - float(obs.player_x))
+        can_decide = obs.player_state in (PlayerStateId.IDLE, PlayerStateId.MOVE)
+
+        spacing_off, agg_bias = self.adapter.map_params(self.core.param_vec)
+        obs_vec, z_pred, pred_x = self.adapter.extract_obs_and_prediction(obs)
+        reward = self.adapter.extract_reward(obs)
+        phi = self.adapter.compute_condition_basis(obs, dist, spacing_off)
+        base_logits, valid_mask, probe_mask = self.adapter.build_action_priors(
+            obs, dist, spacing_off, agg_bias
+        )
+
+        core_out = self.core.step(
+            obs_vec=obs_vec,
+            z_pred=z_pred,
+            phi=phi,
+            base_logits=base_logits,
+            valid_action_mask=valid_mask,
+            reward_signal=reward,
+            probe_mask=probe_mask,
+            commit_actions_mask=self.adapter.COMMIT_MASK,
+            can_decide=can_decide and self.adaptive,
+            adaptive=self.adaptive,
+        )
+        if core_out.gear_switched:
+            self.switch_count += 1
+
+        act = PlayerActionId(core_out.action_idx) if can_decide else PlayerActionId.IDLE
+        p_in = self.adapter.action_to_input(act, obs)
+        new_spacing, new_agg = self.adapter.map_params(core_out.param_vec)
+        infer_ms = (time.perf_counter() - t0) * 1000.0
+        return PlayerDecision(
+            action=act,
+            player_input=p_in,
+            probe_active=bool(core_out.probe_active),
+            m_star_26bit=int(core_out.m_star_26bit),
+            gear_code=tuple(int(v) for v in core_out.gear_code),
+            order_flag=int(core_out.order_flag),
+            gain_bit=int(core_out.gain_bit),
+            predicted_boss_x=float(pred_x),
+            surprise_z=float(core_out.surprise_z),
+            uncertainty=float(core_out.uncertainty),
+            ctm_ticks=int(core_out.think_ticks),
+            infer_ms=float(infer_ms),
+            spacing_offset=float(new_spacing),
+            aggression_bias=float(new_agg),
+            generation=int(core_out.generation),
+            gear_switched=bool(core_out.gear_switched),
+            rolled_back=bool(core_out.rolled_back),
+        )
